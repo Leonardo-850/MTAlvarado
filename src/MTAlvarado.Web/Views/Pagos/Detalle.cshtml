@@ -1,0 +1,61 @@
+@model PagoEmpleado
+@{
+    ViewData["Title"] = $"Pago #{Model.Id}";
+    var emp = (Empleado)ViewBag.Empleado;
+    var ant = ViewBag.Anticipo as Anticipo;
+    var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ($"Pago #{Model.Id} · {emp.Nombre}", "HU-019 · HU-020 · HU-021", $"Semana del {Formato.Fecha(Model.SemanaInicio)} al {Formato.Fecha(Model.SemanaInicio.AddDays(6))}"))
+<div class="columnas">
+    <section class="panel">
+        <h2>Desglose</h2>
+        <div class="tabla-envoltura"><table><tbody>
+            <tr><td>Horas aprobadas</td><td class="num">@Formato.Horas(Model.HorasAprobadas)</td></tr>
+            <tr><td>Salario base</td><td class="num">@Formato.Colones(Model.SalarioBase)</td></tr>
+            <tr><td>Horas extra (@Formato.Horas(Model.HorasExtra) a @Formato.Colones(Model.TarifaOrdinaria))</td><td class="num">@Formato.Colones(Model.MontoExtra)</td></tr>
+            <tr><td>Adicional</td><td class="num">@Formato.Colones(Model.Adicional)</td></tr>
+            <tr><td><strong>Bruto</strong></td><td class="num"><strong>@Formato.Colones(Model.Bruto)</strong></td></tr>
+            <tr><td>Deducción obrera</td><td class="num">− @Formato.Colones(Model.DeduccionCcss)</td></tr>
+            <tr><td>Cuota de anticipo</td><td class="num">− @Formato.Colones(Model.CuotaAnticipo)</td></tr>
+            <tr><td>Otras deducciones</td><td class="num">− @Formato.Colones(Model.OtrasDeducciones)</td></tr>
+        </tbody><tfoot><tr><td>Neto</td><td class="num">@Formato.Colones(Model.Neto)</td></tr></tfoot></table></div>
+        @if (ant is not null)
+        {
+            <p class="ayuda">Anticipo autorizado: @Formato.Colones(ant.MontoAutorizado) · saldo actual @Formato.Colones(ant.Saldo).</p>
+        }
+    </section>
+    <section class="panel">
+        <h2>Estado</h2>
+        <p>@Formato.Estado(Model.Estado) @if (Model.AprobadoPor is not null) { <span>aprobado por <strong>@Model.AprobadoPor</strong></span> }</p>
+        @if (Model.Estado == EstadoPago.Pagado)
+        {
+            <p>Pagado el @Formato.Fecha(Model.PagadoEl!.Value) por <strong>@Model.MedioPago</strong> (ref. @Model.Referencia).</p>
+        }
+        @if (esProp && Model.Estado == EstadoPago.EnPreparacion)
+        {
+            <form asp-action="Aprobar" asp-route-id="@Model.Id" method="post" data-confirmar="¿Aprobar el pago neto de @Formato.Colones(Model.Neto)?">
+                <button class="btn btn-exito" type="submit"><svg class="ic"><use href="#i-check" /></svg> Aprobar pago</button>
+            </form>
+        }
+        @if (esProp && Model.Estado == EstadoPago.Aprobado)
+        {
+            <form asp-action="RegistrarPago" asp-route-id="@Model.Id" method="post">
+                <h3>Registrar pago realizado</h3>
+                <div class="campos">
+                    <div class="campo"><label for="fe">Fecha</label><input id="fe" name="fecha" type="date" value="@Formato.Iso(DateOnly.FromDateTime(DateTime.Today))" /></div>
+                    <div class="campo"><label for="me">Medio de pago</label><select id="me" name="medio"><option>Transferencia SINPE</option><option>Transferencia bancaria</option><option>Efectivo</option></select></div>
+                    <div class="campo ancho"><label for="re">Referencia o comprobante</label><input id="re" name="referencia" /></div>
+                </div>
+                <button class="btn" type="submit" style="margin-top:1rem">Marcar como pagado</button>
+            </form>
+        }
+        @if (!esProp && Model.Estado == EstadoPago.EnPreparacion)
+        {
+            <p class="ayuda">La aprobación está reservada al propietario.</p>
+        }
+        <div class="acciones" style="margin-top:1rem">
+            <a class="btn btn-secundario" asp-action="Comprobante" asp-route-id="@Model.Id"><svg class="ic"><use href="#i-imprimir" /></svg> Comprobante</a>
+            <a class="btn btn-secundario" asp-action="Index">Volver</a>
+        </div>
+    </section>
+</div>

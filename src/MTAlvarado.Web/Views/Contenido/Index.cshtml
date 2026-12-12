@@ -1,0 +1,37 @@
+@model List<Publicacion>
+@{ ViewData["Title"] = "Página pública"; var puede = (bool)ViewBag.PuedeEditar; var c = (ConfiguracionContacto)ViewBag.Contacto; var esProp = User.IsInRole("Propietario"); }
+@await Html.PartialAsync("_Encabezado", ("Contenido de la página pública", "HU-040 · HU-041 · HU-042", "Servicios y productos que ven los visitantes sin iniciar sesión."))
+@if (!puede) { <div class="alerta alerta-aviso">Su cuenta no tiene permiso vigente para editar la página pública. Solicítelo al propietario.</div> }
+<div class="acciones" style="margin-bottom:1rem">
+    @if (puede) { <a class="btn" asp-action="Editar"><svg class="ic"><use href="#i-mas" /></svg> Nueva publicación</a> }
+    <a class="btn btn-secundario" asp-controller="Inicio" asp-action="Index" target="_blank"><svg class="ic"><use href="#i-web" /></svg> Ver página pública</a>
+</div>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Categoría</th><th>Título</th><th>Descripción</th><th>Estado</th><th>Última modificación</th>@if (puede) {<th></th>}</tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr class="@(p.Publicada ? "" : "inactivo")">
+                <td>@p.Categoria</td><td><strong>@p.Titulo</strong></td><td>@p.Descripcion</td>
+                <td>@(p.Publicada ? Formato.Estado("Publicada", "aprobado") : Formato.Estado("Retirada", "neutro"))</td>
+                <td>@p.ModificadoPor<br /><span class="ayuda">@Formato.FechaHora(p.Modificado)</span></td>
+                @if (puede) { <td><a class="btn btn-secundario btn-chico" asp-action="Editar" asp-route-id="@p.Id"><svg class="ic"><use href="#i-editar" /></svg> Editar</a></td> }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+@if (esProp)
+{
+    <form asp-action="Contacto" method="post" class="formulario panel">
+        <h2>Contacto por WhatsApp</h2>
+        <div class="campos">
+            <div class="campo"><label for="nw">Número comercial (enlace público)</label><input id="nw" name="numeroWhatsApp" value="@c.NumeroWhatsApp" inputmode="numeric" /><span class="ayuda">Formato: 506 + 8 dígitos.</span></div>
+            <div class="campo"><label for="na">Número autorizado para avisos automáticos</label><input id="na" name="numeroAvisosPropietario" value="@c.NumeroAvisosPropietario" inputmode="numeric" /></div>
+            <div class="campo ancho"><label for="mi">Mensaje inicial sugerido</label><input id="mi" name="mensajeInicial" value="@c.MensajeInicial" /></div>
+        </div>
+        <p class="ayuda">El enlace público abre la conversación; no crea proyectos ni reserva maquinaria.</p>
+        <div class="pie-form"><button class="btn" type="submit">Publicar configuración</button></div>
+    </form>
+}

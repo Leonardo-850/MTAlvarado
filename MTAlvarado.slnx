@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MTAlvarado.Application/MTAlvarado.Application.csproj" />
+    <Project Path="src/MTAlvarado.Domain/MTAlvarado.Domain.csproj" />
+    <Project Path="src/MTAlvarado.Infrastructure/MTAlvarado.Infrastructure.csproj" />
+    <Project Path="src/MTAlvarado.Web/MTAlvarado.Web.csproj" />
+  </Folder>
+</Solution>

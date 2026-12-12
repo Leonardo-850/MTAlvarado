@@ -1,0 +1,23 @@
+@model Cuenta
+@{ ViewData["Title"] = "Permisos"; }
+@await Html.PartialAsync("_Encabezado", ($"Permisos de {Model.Nombre}", "HU-003 · HU-042", "Las aprobaciones de horas y pagos, créditos y facturación quedan reservadas al propietario."))
+<form asp-action="Permisos" asp-route-id="@Model.Id" method="post" class="formulario panel">
+    <fieldset>
+        <legend>Operaciones delegables</legend>
+        <label class="check"><input type="checkbox" name="puedeRegistrar" value="true" @(Model.PuedeRegistrar ? "checked" : "") /> Registrar reportes, cargos, abonos y facturas de proveedores</label>
+        <label class="check"><input type="checkbox" name="puedeEditarPaginaPublica" value="true" @(Model.PuedeEditarPaginaPublica ? "checked" : "") /> Editar el contenido de la página pública</label>
+    </fieldset>
+    <fieldset>
+        <legend>Operaciones reservadas al propietario</legend>
+        <ul class="ayuda" style="margin:0">
+            <li>Aprobar horas y pagos de empleados</li>
+            <li>Autorizar créditos y revertir abonos</li>
+            <li>Emitir comprobantes electrónicos y ajustes</li>
+            <li>Administrar cuentas, tarifas y reglas de pago</li>
+        </ul>
+    </fieldset>
+    <div class="pie-form">
+        <button class="btn" type="submit">Guardar permisos</button>
+        <a class="btn btn-secundario" asp-action="Index">Cancelar</a>
+    </div>
+</form>

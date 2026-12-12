@@ -1,0 +1,14 @@
+@model EquipoVm
+@{ ViewData["Title"] = "Nuevo equipo"; }
+@await Html.PartialAsync("_Encabezado", ("Nuevo equipo", "HU-007", "El código del equipo debe ser único."))
+<form asp-action="Crear" method="post" class="formulario panel" novalidate>
+    <div class="campos">
+        <div class="campo"><label asp-for="Codigo"></label><input asp-for="Codigo" placeholder="EX-06" /><span asp-validation-for="Codigo"></span></div>
+        <div class="campo"><label asp-for="Tipo"></label>
+            <select asp-for="Tipo"><option value="">Seleccione…</option><option>Excavadora</option><option>Back hoe</option><option>Vagoneta</option><option>Niveladora</option><option>Compactadora</option><option>Tractor</option></select>
+            <span asp-validation-for="Tipo"></span></div>
+        <div class="campo ancho"><label asp-for="Descripcion"></label><input asp-for="Descripcion" placeholder="Marca y modelo" /><span asp-validation-for="Descripcion"></span></div>
+        <div class="campo"><label asp-for="TarifaHora"></label><input asp-for="TarifaHora" type="number" min="0" step="0.01" /><span asp-validation-for="TarifaHora"></span></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Guardar equipo</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>

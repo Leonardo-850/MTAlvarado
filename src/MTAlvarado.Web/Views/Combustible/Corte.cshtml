@@ -1,0 +1,34 @@
+@model List<Obligacion>
+@{
+    ViewData["Title"] = "Corte por proveedor";
+    var provs = (List<Tercero>)ViewBag.Proveedores; int? pid = ViewBag.ProveedorId; var d = (DateOnly)ViewBag.Desde; var h = (DateOnly)ViewBag.Hasta;
+}
+@await Html.PartialAsync("_Encabezado", ("Corte de proveedor", "HU-035", "Compare el detalle del proveedor antes de pagar."))
+<form method="get" class="filtros">
+    <div class="campo"><label for="pv">Proveedor</label><select id="pv" name="proveedorId" required><option value="">Seleccione…</option>@foreach (var p in provs) { <option value="@p.Id" selected="@(p.Id == pid)">@p.Nombre</option> }</select></div>
+    <div class="campo"><label for="de">Desde</label><input id="de" name="desde" type="date" value="@Formato.Iso(d)" /></div>
+    <div class="campo"><label for="ha">Hasta</label><input id="ha" name="hasta" type="date" value="@Formato.Iso(h)" /></div>
+    <button class="btn btn-secundario">Consultar corte</button>
+</form>
+@if (pid is > 0)
+{
+    <div class="tabla-envoltura"><table>
+        <thead><tr><th>Factura</th><th>Fecha</th><th>Vence</th><th>Tipo</th><th class="num">Monto</th><th>Estado</th><th>Observación de diferencia</th></tr></thead>
+        <tbody>
+        @foreach (var o in Model)
+        {
+            <tr>
+                <td>@o.NumeroFactura</td><td>@Formato.Fecha(o.Fecha)</td><td>@Formato.Fecha(o.Vence)</td><td>@o.Tipo</td><td class="num">@Formato.Colones(o.Monto)</td>
+                <td>@(o.Pagada ? Formato.Estado("Pagada", "aprobado") : Formato.Estado("Pendiente", "pendiente"))</td>
+                <td><form asp-action="Observacion" method="post" class="acciones">
+                    <input type="hidden" name="id" value="@o.Id" /><input type="hidden" name="proveedorId" value="@pid" /><input type="hidden" name="desde" value="@Formato.Iso(d)" /><input type="hidden" name="hasta" value="@Formato.Iso(h)" />
+                    <label class="sr" for="ob-@o.Id">Observación</label><input id="ob-@o.Id" name="observacion" value="@o.Observacion" placeholder="Sin diferencias" style="min-width:200px" />
+                    <button class="btn btn-secundario btn-chico">Guardar</button>
+                </form></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="7" class="vacio">Sin facturas del proveedor en el período.</td></tr> }
+        </tbody>
+        <tfoot><tr><td colspan="4">Total pendiente del corte</td><td class="num">@Formato.Colones(Model.Where(o => !o.Pagada).Sum(o => o.Monto))</td><td colspan="2"></td></tr></tfoot>
+    </table></div>
+}

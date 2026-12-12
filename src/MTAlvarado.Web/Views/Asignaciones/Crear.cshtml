@@ -1,0 +1,22 @@
+@model AsignacionVm
+@{
+    ViewData["Title"] = "Nueva asignación";
+    var proyectos = (List<Proyecto>)ViewBag.Proyectos;
+    var equipos = (List<Equipo>)ViewBag.Equipos;
+    var ops = (List<Empleado>)ViewBag.Operadores;
+}
+@await Html.PartialAsync("_Encabezado", ("Asignar maquinaria y operador", "HU-010 · HU-007", "El sistema rechaza los intervalos que se solapan con otra asignación del mismo equipo."))
+<form asp-action="Crear" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="campos">
+        <div class="campo ancho"><label asp-for="ProyectoId"></label>
+            <select asp-for="ProyectoId"><option value="0">Seleccione…</option>@foreach (var p in proyectos) { <option value="@p.Id">@p.Codigo · @p.Nombre</option> }</select><span asp-validation-for="ProyectoId"></span></div>
+        <div class="campo"><label asp-for="EquipoId"></label>
+            <select asp-for="EquipoId"><option value="0">Seleccione…</option>@foreach (var e in equipos) { <option value="@e.Id">@e.Codigo · @e.Descripcion@(e.Operativo ? "" : " (no operativo)")</option> }</select><span asp-validation-for="EquipoId"></span></div>
+        <div class="campo"><label asp-for="OperadorId"></label>
+            <select asp-for="OperadorId"><option value="0">Seleccione…</option>@foreach (var o in ops) { <option value="@o.Id">@o.Nombre · @o.Puesto</option> }</select><span asp-validation-for="OperadorId"></span></div>
+        <div class="campo"><label asp-for="Desde"></label><input asp-for="Desde" type="datetime-local" value="@Formato.Iso(Model.Desde)" /></div>
+        <div class="campo"><label asp-for="Hasta"></label><input asp-for="Hasta" type="datetime-local" value="@Formato.Iso(Model.Hasta)" /><span asp-validation-for="Hasta"></span></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Guardar asignación</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>

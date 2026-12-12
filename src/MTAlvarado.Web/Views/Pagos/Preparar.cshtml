@@ -1,0 +1,75 @@
+@model PagoEmpleado?
+@{
+    ViewData["Title"] = "Preparar pago semanal";
+    var emps = (List<Empleado>)ViewBag.Empleados;
+    var semana = (DateOnly)ViewBag.Semana;
+    var avisos = ViewBag.Avisos as List<string> ?? new();
+    var bloqueos = ViewBag.Bloqueos as List<string> ?? new();
+    var dias = ViewBag.Dias as List<(DateOnly Dia, decimal Horas)> ?? new();
+    var existente = ViewBag.Existente as PagoEmpleado;
+}
+@await Html.PartialAsync("_Encabezado", ("Preparar pago semanal", "HU-018 · HU-019 · HU-015", "Usa el salario vigente y solo las horas aprobadas."))
+<form method="get" class="filtros panel">
+    <div class="campo"><label for="em">Empleado</label>
+        <select id="em" name="empleadoId" required><option value="">Seleccione…</option>@foreach (var e in emps) { <option value="@e.Id" selected="@(e.Id == (int?)ViewBag.EmpleadoId)">@e.Nombre</option> }</select></div>
+    <div class="campo"><label for="se">Semana (cualquier día)</label><input id="se" name="semana" type="date" value="@Formato.Iso(semana)" /></div>
+    <div class="campo"><label for="ad">Remuneración adicional (₡)</label><input id="ad" name="adicional" type="number" step="0.01" min="0" value="@(((decimal)ViewBag.Adicional).ToString(System.Globalization.CultureInfo.InvariantCulture))" /></div>
+    <div class="campo"><label for="ot">Otras deducciones (₡)</label><input id="ot" name="otras" type="number" step="0.01" min="0" value="@(((decimal)ViewBag.Otras).ToString(System.Globalization.CultureInfo.InvariantCulture))" /></div>
+    <label class="check"><input type="checkbox" name="feriado" value="true" @((bool)ViewBag.Feriado ? "checked" : "") /> La semana incluye un feriado laborado</label>
+    <button class="btn btn-secundario" type="submit">Calcular</button>
+</form>
+
+@if (Model is null && bloqueos.Count > 0)
+{
+    <div class="alerta alerta-error">@string.Join(" ", bloqueos)</div>
+}
+@if (Model is not null)
+{
+    <p><strong>Semana:</strong> @Formato.Fecha(semana) al @Formato.Fecha(semana.AddDays(6))</p>
+    @foreach (var a in avisos) { <div class="alerta alerta-aviso">@a</div> }
+    @foreach (var b in bloqueos) { <div class="alerta alerta-error">@b</div> }
+    @if (existente is not null)
+    {
+        <div class="alerta alerta-info">Este empleado ya tiene el pago #@existente.Id para la semana (@existente.Estado). <a asp-action="Detalle" asp-route-id="@existente.Id">Consultar el registro existente</a>.</div>
+    }
+    <div class="columnas">
+        <section class="panel">
+            <h2>Horas aprobadas por día</h2>
+            <div class="tabla-envoltura"><table>
+                <thead><tr><th>Día</th><th class="num">Horas</th></tr></thead>
+                <tbody>@foreach (var d in dias) { <tr><td>@Formato.FechaLarga(d.Dia)</td><td class="num">@Formato.Horas(d.Horas)</td></tr> }
+                @if (dias.Count == 0) { <tr><td colspan="2" class="vacio">Sin horas aprobadas en la semana.</td></tr> }</tbody>
+                <tfoot><tr><td>Total</td><td class="num">@Formato.Horas(Model.HorasAprobadas)</td></tr></tfoot>
+            </table></div>
+            <p class="ayuda">Cada hora que excede los límites diario y semanal se paga una sola vez como extraordinaria.</p>
+        </section>
+        <section class="panel">
+            <h2>Desglose</h2>
+            <div class="tabla-envoltura"><table>
+                <tbody>
+                    <tr><td>Salario base semanal</td><td class="num">@Formato.Colones(Model.SalarioBase)</td></tr>
+                    <tr><td>Tarifa ordinaria por hora</td><td class="num">@Formato.Colones(Model.TarifaOrdinaria)</td></tr>
+                    <tr><td>Horas extra (@Formato.Horas(Model.HorasExtra))</td><td class="num">@Formato.Colones(Model.MontoExtra)</td></tr>
+                    <tr><td>Remuneración adicional</td><td class="num">@Formato.Colones(Model.Adicional)</td></tr>
+                    <tr><td><strong>Salario bruto</strong></td><td class="num"><strong>@Formato.Colones(Model.Bruto)</strong></td></tr>
+                    <tr><td>Deducción obrera CCSS</td><td class="num">− @Formato.Colones(Model.DeduccionCcss)</td></tr>
+                    <tr><td>Cuota de anticipo</td><td class="num">− @Formato.Colones(Model.CuotaAnticipo)</td></tr>
+                    <tr><td>Otras deducciones</td><td class="num">− @Formato.Colones(Model.OtrasDeducciones)</td></tr>
+                </tbody>
+                <tfoot><tr><td>Neto a pagar</td><td class="num">@Formato.Colones(Model.Neto)</td></tr></tfoot>
+            </table></div>
+            <p class="ayuda">Los aportes patronales no se descuentan al empleado.</p>
+            @if (existente is null)
+            {
+                <form asp-action="Guardar" method="post">
+                    <input type="hidden" name="empleadoId" value="@Model.EmpleadoId" />
+                    <input type="hidden" name="semana" value="@Formato.Iso(semana)" />
+                    <input type="hidden" name="feriado" value="@(((bool)ViewBag.Feriado).ToString().ToLower())" />
+                    <input type="hidden" name="adicional" value="@Model.Adicional.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <input type="hidden" name="otras" value="@Model.OtrasDeducciones.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <button class="btn" type="submit" disabled="@(bloqueos.Count > 0)">Guardar cálculo para aprobación</button>
+                </form>
+            }
+        </section>
+    </div>
+}

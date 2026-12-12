@@ -1,0 +1,101 @@
+@{
+    ViewData["Title"] = "Panel";
+    var oblig = (List<Obligacion>)ViewBag.ObligacionesProximas;
+    var prov = (Dictionary<int, string>)ViewBag.Proveedores;
+    var resp = ViewBag.UltimoRespaldo as Respaldo;
+    var esProp = User.IsInRole("Propietario");
+    var esTec = User.IsInRole("ResponsableTecnico");
+}
+@await Html.PartialAsync("_Encabezado", ("Panel principal", "HU-001", $"Hoy es {Formato.FechaLarga(DateOnly.FromDateTime(DateTime.Today))}."))
+
+@if (esTec)
+{
+    <div class="alerta alerta-info">Su cuenta de responsable técnico tiene acceso únicamente al módulo de respaldos.</div>
+    <a class="btn" asp-controller="Auditoria" asp-action="Respaldos"><svg class="ic"><use href="#i-respaldo" /></svg> Ir a respaldos</a>
+}
+else
+{
+<div class="tarjetas">
+    <div class="tarjeta">
+        <p class="etiqueta">Reportes pendientes de revisión</p>
+        <p class="valor">@ViewBag.ReportesPendientes</p>
+        <a asp-controller="Reportes" asp-action="Index" asp-route-estado="PendienteRevision">Revisar reportes</a>
+    </div>
+    <div class="tarjeta">
+        <p class="etiqueta">Reportes devueltos para corregir</p>
+        <p class="valor">@ViewBag.ReportesDevueltos</p>
+        <a asp-controller="Reportes" asp-action="Index" asp-route-estado="Devuelto">Ver devueltos</a>
+    </div>
+    <div class="tarjeta">
+        <p class="etiqueta">Proyectos activos</p>
+        <p class="valor">@ViewBag.ProyectosActivos</p>
+        <a asp-controller="Proyectos" asp-action="Index">Ver proyectos</a>
+    </div>
+    <div class="tarjeta">
+        <p class="etiqueta">Pagos en preparación</p>
+        <p class="valor">@ViewBag.PagosPorAprobar</p>
+        <a asp-controller="Pagos" asp-action="Index">Ver pagos</a>
+    </div>
+    <div class="tarjeta">
+        <p class="etiqueta">Saldo de cartera de crédito</p>
+        <p class="valor" style="font-size:24px">@Formato.Colones((decimal)ViewBag.SaldoCartera)</p>
+        <a asp-controller="Creditos" asp-action="Index">@ViewBag.CreditosVencidos crédito(s) vencido(s)</a>
+    </div>
+    <div class="tarjeta">
+        <p class="etiqueta">Avisos de WhatsApp fallidos</p>
+        <p class="valor">@ViewBag.AvisosFallidos</p>
+        <a asp-controller="Recordatorios" asp-action="Index">Revisar recordatorios</a>
+    </div>
+</div>
+
+<div class="columnas">
+    <section class="panel" aria-labelledby="t-oblig">
+        <h2 id="t-oblig">Obligaciones por vencer (5 días)</h2>
+        @if (oblig.Count == 0)
+        {
+            <p class="vacio">No hay obligaciones próximas.</p>
+        }
+        else
+        {
+            <div class="tabla-envoltura">
+                <table>
+                    <thead><tr><th>Factura</th><th>Proveedor</th><th>Vence</th><th class="num">Monto</th></tr></thead>
+                    <tbody>
+                    @foreach (var o in oblig)
+                    {
+                        <tr>
+                            <td>@o.NumeroFactura</td>
+                            <td>@prov[o.ProveedorId]</td>
+                            <td>@Formato.Fecha(o.Vence) @if (o.Vence < DateOnly.FromDateTime(DateTime.Today)) { @Formato.Estado("Vencida", "rechazado") }</td>
+                            <td class="num">@Formato.Colones(o.Monto)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <a asp-controller="Combustible" asp-action="Index">Ir a combustible y aceites</a>
+    </section>
+    <section class="panel" aria-labelledby="t-acc">
+        <h2 id="t-acc">Accesos rápidos</h2>
+        <div class="acciones">
+            <a class="btn" asp-controller="Reportes" asp-action="Crear"><svg class="ic"><use href="#i-mas" /></svg> Transcribir reporte</a>
+            <a class="btn btn-secundario" asp-controller="Proyectos" asp-action="Crear">Nuevo proyecto</a>
+            <a class="btn btn-secundario" asp-controller="Pagos" asp-action="Preparar">Preparar pago semanal</a>
+            <a class="btn btn-secundario" asp-controller="Combustible" asp-action="Crear">Registrar factura de combustible</a>
+            @if (esProp)
+            {
+                <a class="btn btn-secundario" asp-controller="Facturacion" asp-action="Emitir">Emitir factura</a>
+            }
+        </div>
+        <h3>Estado de servicios</h3>
+        <ul>
+            <li>Comprobantes rechazados por Hacienda: <strong>@ViewBag.ComprobantesRechazados</strong> · <a asp-controller="Facturacion" asp-action="Index">ver</a></li>
+            @if (resp is not null && esProp)
+            {
+                <li>Último respaldo: @Formato.FechaHora(resp.Fecha) @(resp.Exitoso ? Formato.Estado("Exitoso", "aprobado") : Formato.Estado("Fallido", "rechazado"))</li>
+            }
+        </ul>
+    </section>
+</div>
+}

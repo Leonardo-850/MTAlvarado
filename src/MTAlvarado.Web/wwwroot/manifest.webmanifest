@@ -1,0 +1,10 @@
+{
+  "name": "Sistema de gestión MTAlvarado",
+  "short_name": "MTAlvarado",
+  "start_url": "/Panel",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#172435",
+  "lang": "es-CR",
+  "icons": [{ "src": "/img/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,45 @@
+@{ ViewData["Title"] = "Reportes sin conexión"; }
+@await Html.PartialAsync("_Encabezado", ("Reportes de campo sin conexión", "HU-043 · HU-044", "Capture borradores en este dispositivo y sincronícelos cuando vuelva la conexión."))
+@Html.AntiForgeryToken()
+<div class="alerta alerta-info" id="estado-catalogo" role="status">Revisando el catálogo guardado en el dispositivo…</div>
+<div class="acciones" style="margin-bottom:1rem">
+    <button class="btn btn-secundario" type="button" id="btn-catalogo"><svg class="ic"><use href="#i-descargar" /></svg> Descargar datos para trabajar sin conexión</button>
+    <button class="btn" type="button" id="btn-sincronizar"><svg class="ic"><use href="#i-sincronizar" /></svg> Sincronizar pendientes</button>
+</div>
+<div class="columnas">
+    <section class="panel">
+        <h2>Nuevo borrador</h2>
+        <form id="form-borrador" novalidate>
+            <div class="campos">
+                <div class="campo"><label for="b-talonario">Talonario</label><input id="b-talonario" value="A" required maxlength="5" /></div>
+                <div class="campo"><label for="b-folio">Folio</label><input id="b-folio" required inputmode="numeric" /></div>
+                <div class="campo"><label for="b-fecha">Fecha</label><input id="b-fecha" type="date" required /></div>
+                <div class="campo"><label for="b-proyecto">Proyecto</label><select id="b-proyecto" required></select></div>
+                <div class="campo"><label for="b-equipo">Equipo</label><select id="b-equipo" required></select><span class="ayuda">Solo aparecen los equipos descargados al dispositivo.</span></div>
+                <div class="campo"><label for="b-operador">Operador</label><select id="b-operador" required></select></div>
+                <div class="campo"><label for="b-entrada">Entrada</label><input id="b-entrada" type="datetime-local" required data-hora-entrada /></div>
+                <div class="campo"><label for="b-salida">Salida</label><input id="b-salida" type="datetime-local" required data-hora-salida /></div>
+                <div class="campo"><label for="b-kmi">Km inicial</label><input id="b-kmi" type="number" step="0.1" data-km-inicial /></div>
+                <div class="campo"><label for="b-kmf">Km final</label><input id="b-kmf" type="number" step="0.1" data-km-final /></div>
+                <div class="campo ancho"><label for="b-sitio">Sitio</label><input id="b-sitio" /></div>
+                <div class="campo ancho"><label for="b-actividades">Actividades</label><textarea id="b-actividades" required></textarea></div>
+            </div>
+            <p class="calculo" id="calculo-horas" aria-live="polite"></p>
+            <p class="ayuda" id="calculo-km" aria-live="polite"></p>
+            <p class="text-danger" id="b-error" role="alert"></p>
+            <div class="pie-form"><button class="btn" type="submit">Guardar en el dispositivo</button></div>
+        </form>
+    </section>
+    <section class="panel">
+        <h2>Borradores en este dispositivo</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Folio</th><th>Fecha</th><th>Estado</th><th>Resultado</th><th></th></tr></thead>
+            <tbody id="lista-borradores"><tr><td colspan="5" class="vacio">Sin borradores.</td></tr></tbody>
+        </table></div>
+        <p class="ayuda">Cada borrador lleva un identificador único. Si el envío se interrumpe y se repite, el servidor devuelve el mismo registro sin duplicarlo. Los borradores se conservan hasta recibir confirmación.</p>
+        <div class="alerta alerta-aviso">Sin conexión no se pueden aprobar pagos ni emitir facturas: esas operaciones requieren el servidor.</div>
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/sinconexion.js" asp-append-version="true"></script>
+}

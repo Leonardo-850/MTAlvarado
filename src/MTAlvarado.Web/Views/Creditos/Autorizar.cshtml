@@ -1,0 +1,28 @@
+@{ ViewData["Title"] = "Autorizar crédito"; var clientes = (List<Tercero>)ViewBag.Clientes; var proys = (List<Proyecto>)ViewBag.Proyectos; }
+@await Html.PartialAsync("_Encabezado", ("Autorizar crédito", "HU-030", "Solo los clientes incluidos en la cartera pueden recibir financiamiento."))
+<div class="columnas">
+    <section class="panel">
+        <h2>Clientes en la cartera</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Cliente</th><th>Cartera</th><th></th></tr></thead>
+            <tbody>@foreach (var c in clientes)
+            {
+                <tr><td>@c.Nombre</td><td>@(c.CreditoAutorizado ? Formato.Estado("Autorizado", "aprobado") : Formato.Estado("No autorizado", "neutro"))</td>
+                <td><form asp-action="CambiarCartera" method="post"><input type="hidden" name="clienteId" value="@c.Id" /><button class="btn btn-secundario btn-chico">@(c.CreditoAutorizado ? "Deshabilitar nuevos créditos" : "Autorizar cliente")</button></form></td></tr>
+            }</tbody>
+        </table></div>
+    </section>
+    <section class="panel">
+        <h2>Nuevo crédito</h2>
+        <form asp-action="Autorizar" method="post" data-confirmar="¿Autoriza este crédito? Quedará registrada su decisión.">
+            <div class="campo"><label for="cl">Cliente</label><select id="cl" name="clienteId">@foreach (var c in clientes) { <option value="@c.Id">@c.Nombre@(c.CreditoAutorizado ? "" : " (no autorizado)")</option> }</select></div>
+            <div class="campo" style="margin-top:1rem"><label for="pr">Proyecto de origen (opcional)</label><select id="pr" name="proyectoId"><option value="">Sin proyecto</option>@foreach (var p in proys) { <option value="@p.Id">@p.Codigo · @p.Nombre</option> }</select></div>
+            <div class="campo" style="margin-top:1rem"><label for="or">Origen de la deuda</label><input id="or" name="origen" placeholder="Ej. Saldo del corte semanal del 07/12" /></div>
+            <div class="campos" style="margin-top:1rem">
+                <div class="campo"><label for="mo">Monto (₡)</label><input id="mo" name="monto" type="number" step="0.01" min="0" /></div>
+                <div class="campo"><label for="ve">Vence</label><input id="ve" name="vence" type="date" value="@Formato.Iso(DateOnly.FromDateTime(DateTime.Today.AddDays(30)))" /></div>
+            </div>
+            <div class="pie-form"><button class="btn" type="submit">Autorizar crédito</button></div>
+        </form>
+    </section>
+</div>

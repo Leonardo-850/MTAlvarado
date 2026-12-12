@@ -1,0 +1,75 @@
+@model ReporteCampo
+@{
+    ViewData["Title"] = $"Reporte {Model.Talonario}-{Model.Folio}";
+    var np = (Dictionary<int, string>)ViewBag.NProyectos;
+    var ne = (Dictionary<int, string>)ViewBag.NEquipos;
+    var no = (Dictionary<int, string>)ViewBag.NEmpleados;
+    var cargo = ViewBag.Cargo as Cargo;
+    var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ($"Reporte {Model.Talonario}-{Model.Folio}", "HU-014 · HU-015 · HU-016", $"Registrado por {Model.RegistradoPor}"))
+@if (Model.Estado == EstadoReporte.Devuelto)
+{
+    <div class="alerta alerta-error"><strong>Devuelto:</strong> @Model.Observacion</div>
+}
+<div class="columnas">
+    <section class="panel">
+        <h2>Datos del reporte</h2>
+        <dl class="resumen">
+            <div><dt>Estado</dt><dd>@Formato.Estado(Model.Estado)</dd></div>
+            <div><dt>Fecha</dt><dd>@Formato.Fecha(Model.Fecha)</dd></div>
+            <div><dt>Proyecto</dt><dd>@np[Model.ProyectoId]</dd></div>
+            <div><dt>Sitio</dt><dd>@(string.IsNullOrEmpty(Model.Sitio) ? "—" : Model.Sitio)</dd></div>
+            <div><dt>Equipo</dt><dd>@ne[Model.EquipoId]</dd></div>
+            <div><dt>Operador</dt><dd>@no[Model.OperadorId]</dd></div>
+        </dl>
+        <h3>Actividades</h3>
+        <p>@Model.Actividades</p>
+    </section>
+    <section class="panel">
+        <h2>Horas y mediciones</h2>
+        <dl class="resumen">
+            <div><dt>Entrada</dt><dd>@Formato.FechaHora(Model.Entrada)</dd></div>
+            <div><dt>Salida</dt><dd>@Formato.FechaHora(Model.Salida)</dd></div>
+            <div><dt>Horas laborales</dt><dd class="total">@Formato.Horas(Model.HorasLaborales)</dd></div>
+            <div><dt>Horómetro</dt><dd>@(Model.HorometroInicial is null ? "—" : $"{Model.HorometroInicial} → {Model.HorometroFinal}")</dd></div>
+            <div><dt>Kilometraje de control</dt><dd>@(Model.KmControl is decimal k ? $"{Formato.Numero(k)} km" : "—")</dd></div>
+            <div><dt>Cargo de maquinaria</dt><dd>@(cargo is null ? "Sin calcular" : Formato.Colones(cargo.Monto))</dd></div>
+        </dl>
+        <p class="ayuda">El kilometraje es una medición de control y no genera cargo de transporte. Las horas laborales y las horas facturables del equipo se calculan por separado.</p>
+        @if (Model.AprobadoPor is not null)
+        {
+            <p>Aprobado por <strong>@Model.AprobadoPor</strong> el @Formato.FechaHora(Model.AprobadoEl!.Value).</p>
+        }
+    </section>
+</div>
+<div class="acciones" style="margin-bottom:1.5rem">
+    <a class="btn btn-secundario" asp-action="Editar" asp-route-id="@Model.Id"><svg class="ic"><use href="#i-editar" /></svg> Corregir</a>
+    <a class="btn btn-secundario" asp-action="Index">Volver</a>
+</div>
+@if (esProp && Model.Estado == EstadoReporte.PendienteRevision)
+{
+    <section class="panel" aria-labelledby="t-rev">
+        <h2 id="t-rev">Revisión del propietario</h2>
+        <div class="columnas">
+            <form asp-action="Aprobar" asp-route-id="@Model.Id" method="post" data-confirmar="¿Aprobar @Formato.Horas(Model.HorasLaborales) de este reporte?">
+                <p>Al aprobar, las horas quedan habilitadas para el cálculo de pagos.</p>
+                <button class="btn btn-exito" type="submit"><svg class="ic"><use href="#i-check" /></svg> Aprobar horas</button>
+            </form>
+            <form asp-action="Devolver" asp-route-id="@Model.Id" method="post">
+                <div class="campo"><label for="obs">Observación para devolver</label><textarea id="obs" name="observacion" required></textarea></div>
+                <button class="btn btn-peligro" type="submit" style="margin-top:.5rem">Devolver con observación</button>
+            </form>
+        </div>
+    </section>
+}
+@if (Model.Versiones.Count > 0)
+{
+    <section class="panel">
+        <h2>Historial de versiones</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Corregido el</th><th>Por</th><th>Entrada anterior</th><th>Salida anterior</th><th>Motivo</th></tr></thead>
+            <tbody>@foreach (var v in Model.Versiones.OrderByDescending(v => v.Fecha)) { <tr><td>@Formato.FechaHora(v.Fecha)</td><td>@v.Usuario</td><td>@Formato.FechaHora(v.Entrada)</td><td>@Formato.FechaHora(v.Salida)</td><td>@v.Motivo</td></tr> }</tbody>
+        </table></div>
+    </section>
+}

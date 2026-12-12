@@ -1,0 +1,46 @@
+@model List<Aviso>
+@{
+    ViewData["Title"] = "Recordatorios";
+    var obl = (Dictionary<int, Obligacion>)ViewBag.Obligaciones; var prov = (Dictionary<int, string>)ViewBag.Proveedores; var est = (string)ViewBag.EstadoFiltro;
+}
+@await Html.PartialAsync("_Encabezado", ("Recordatorios de obligaciones", "HU-037 · HU-038 · HU-039", $"Avisos por WhatsApp al número autorizado del propietario (+{ViewBag.Destino}), desde cinco días antes del vencimiento."))
+<section class="panel">
+    <h2>Ejecutar programación</h2>
+    <p class="ayuda">En producción un servicio en segundo plano ejecuta dos franjas diarias en hora de Costa Rica: 06:30 y 12:00. Aquí puede simular una ejecución.</p>
+    <form asp-action="Ejecutar" method="post" class="filtros">
+        <div class="campo"><label for="fr">Franja</label><select id="fr" name="franja"><option>06:30</option><option>12:00</option></select></div>
+        <label class="check"><input type="checkbox" name="simularFalla" value="true" /> Simular que WhatsApp no está disponible</label>
+        <button class="btn" type="submit"><svg class="ic"><use href="#i-campana" /></svg> Ejecutar franja</button>
+    </form>
+</section>
+<nav class="pestanas" aria-label="Filtrar por estado">
+    @foreach (var (k, t) in new[] { ("todos", "Todos"), ("Fallido", "Fallidos"), ("Programado", "Programados"), ("Enviado", "Enviados"), ("Entregado", "Entregados"), ("Cancelado", "Cancelados") })
+    {
+        <a asp-action="Index" asp-route-estado="@k" class="@(est == k ? "activo" : "")">@t</a>
+    }
+</nav>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Fecha</th><th>Franja</th><th>Obligación</th><th>Vence</th><th>Estado</th><th>Detalle</th><th class="num">Intentos</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            var o = obl[a.ObligacionId];
+            <tr>
+                <td>@Formato.Fecha(a.Fecha)</td><td>@a.Franja</td>
+                <td>@o.NumeroFactura · @prov[o.ProveedorId]<br /><span class="ayuda">@Formato.Colones(o.Monto)@(o.Pagada ? " · pagada" : "")</span></td>
+                <td>@Formato.Fecha(o.Vence)</td>
+                <td>@Formato.Estado(a.Estado)</td>
+                <td class="ayuda">@a.Detalle @if (a.IdExterno is not null) { <br /><code>@a.IdExterno</code> }</td>
+                <td class="num">@a.Intentos</td>
+                <td>
+                    @if (a.Estado == EstadoAviso.Fallido) { <form asp-action="Reintentar" asp-route-id="@a.Id" method="post"><button class="btn btn-chico"><svg class="ic"><use href="#i-sincronizar" /></svg> Reintentar</button></form> }
+                    @if (a.Estado == EstadoAviso.Enviado) { <form asp-action="SimularEntrega" asp-route-id="@a.Id" method="post"><button class="btn btn-secundario btn-chico">Simular webhook de entrega</button></form> }
+                </td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="8" class="vacio">Sin avisos.</td></tr> }
+        </tbody>
+    </table>
+</div>
+<p class="ayuda">«Entregado» refleja la confirmación técnica del proveedor; no significa que el propietario haya leído el mensaje.</p>

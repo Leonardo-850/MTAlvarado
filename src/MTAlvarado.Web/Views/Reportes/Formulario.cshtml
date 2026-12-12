@@ -1,0 +1,76 @@
+@model ReporteVm
+@{
+    var nuevo = Model.Id == 0;
+    ViewData["Title"] = nuevo ? "Transcribir reporte" : "Corregir reporte";
+    var proyectos = (List<Proyecto>)ViewBag.Proyectos;
+    var equipos = (List<Equipo>)ViewBag.Equipos;
+    var ops = (List<Empleado>)ViewBag.Operadores;
+    var pedir = ViewBag.PedirConfirmacion is true;
+    var estado = ViewBag.Estado as EstadoReporte?;
+}
+@await Html.PartialAsync("_Encabezado", ((string)ViewData["Title"]!, nuevo ? "HU-013 · HU-014" : "HU-016", nuevo ? "Copie los datos del reporte físico del operador o chofer." : "La versión anterior se conserva y el reporte vuelve a revisión."))
+@if (estado == EstadoReporte.Aprobado)
+{
+    <div class="alerta alerta-aviso">Este reporte tiene horas aprobadas. Al corregirlo volverá a quedar <strong>pendiente de revisión</strong>.</div>
+}
+<form asp-action="@(nuevo ? "Crear" : "Editar")" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <input type="hidden" asp-for="Id" />
+    <fieldset>
+        <legend>Identificación del reporte</legend>
+        <div class="campos campos-3">
+            <div class="campo"><label asp-for="Talonario"></label><input asp-for="Talonario" maxlength="5" /><span asp-validation-for="Talonario"></span></div>
+            <div class="campo"><label asp-for="Folio"></label><input asp-for="Folio" inputmode="numeric" /><span asp-validation-for="Folio"></span></div>
+            <div class="campo"><label asp-for="Fecha"></label><input asp-for="Fecha" type="date" value="@Formato.Iso(Model.Fecha)" /></div>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Trabajo</legend>
+        <div class="campos">
+            <div class="campo"><label asp-for="ProyectoId"></label>
+                <select asp-for="ProyectoId"><option value="0">Seleccione…</option>@foreach (var p in proyectos) { <option value="@p.Id">@p.Codigo · @p.Nombre</option> }</select><span asp-validation-for="ProyectoId"></span></div>
+            <div class="campo"><label asp-for="Sitio"></label><input asp-for="Sitio" /></div>
+            <div class="campo"><label asp-for="EquipoId"></label>
+                <select asp-for="EquipoId"><option value="0">Seleccione…</option>@foreach (var e in equipos) { <option value="@e.Id">@e.Codigo · @e.Descripcion</option> }</select><span asp-validation-for="EquipoId"></span></div>
+            <div class="campo"><label asp-for="OperadorId"></label>
+                <select asp-for="OperadorId"><option value="0">Seleccione…</option>@foreach (var o in ops) { <option value="@o.Id">@o.Nombre</option> }</select><span asp-validation-for="OperadorId"></span></div>
+        </div>
+        @if (pedir)
+        {
+            <div class="alerta alerta-aviso" style="margin-top:1rem">
+                <span asp-validation-for="ConfirmarRelacion"></span>
+                <label class="check" style="margin-top:.5rem"><input type="checkbox" asp-for="ConfirmarRelacion" /> Revisé la relación proyecto–equipo y deseo guardarla</label>
+            </div>
+        }
+        else { <input type="hidden" asp-for="ConfirmarRelacion" /> }
+    </fieldset>
+    <fieldset>
+        <legend>Horas laborales (entrada y salida del operador)</legend>
+        <div class="campos">
+            <div class="campo"><label asp-for="Entrada"></label><input asp-for="Entrada" type="datetime-local" value="@Formato.Iso(Model.Entrada)" data-hora-entrada /></div>
+            <div class="campo"><label asp-for="Salida"></label><input asp-for="Salida" type="datetime-local" value="@Formato.Iso(Model.Salida)" data-hora-salida /><span asp-validation-for="Salida"></span></div>
+        </div>
+        <p class="calculo" id="calculo-horas" aria-live="polite"></p>
+        <p class="ayuda">El sistema no descuenta descansos automáticamente y admite jornadas que terminan al día siguiente.</p>
+    </fieldset>
+    <fieldset>
+        <legend>Mediciones de control del equipo</legend>
+        <div class="campos">
+            <div class="campo"><label asp-for="HorometroInicial"></label><input asp-for="HorometroInicial" type="number" step="0.1" /></div>
+            <div class="campo"><label asp-for="HorometroFinal"></label><input asp-for="HorometroFinal" type="number" step="0.1" /><span asp-validation-for="HorometroFinal"></span></div>
+            <div class="campo"><label asp-for="KmInicial"></label><input asp-for="KmInicial" type="number" step="0.1" data-km-inicial /></div>
+            <div class="campo"><label asp-for="KmFinal"></label><input asp-for="KmFinal" type="number" step="0.1" data-km-final /><span asp-validation-for="KmFinal"></span></div>
+        </div>
+        <p class="ayuda" id="calculo-km" aria-live="polite"></p>
+    </fieldset>
+    <div class="campo"><label asp-for="Actividades"></label><textarea asp-for="Actividades"></textarea><span asp-validation-for="Actividades"></span></div>
+    @if (!nuevo)
+    {
+        <div class="campo" style="margin-top:1rem"><label asp-for="Motivo"></label><input asp-for="Motivo" /><span asp-validation-for="Motivo"></span></div>
+    }
+    <div class="pie-form">
+        <button class="btn" type="submit">@(nuevo ? "Guardar reporte" : "Guardar corrección")</button>
+        <a class="btn btn-secundario" asp-action="Index">Cancelar</a>
+        @if (nuevo) { <a class="btn btn-secundario" asp-controller="SinConexion" asp-action="Index"><svg class="ic"><use href="#i-sincronizar" /></svg> Capturar sin conexión</a> }
+    </div>
+</form>

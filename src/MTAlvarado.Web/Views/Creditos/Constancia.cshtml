@@ -1,0 +1,15 @@
+@model Abono
+@{ ViewData["Title"] = $"Constancia {Model.Constancia}"; var c = (Credito)ViewBag.Credito; var cli = (Tercero)ViewBag.Cliente; }
+<div class="acciones no-imprimir" style="margin-bottom:1rem">
+    <button class="btn" type="button" onclick="window.print()"><svg class="ic"><use href="#i-imprimir" /></svg> Imprimir</button>
+    <a class="btn btn-secundario" asp-action="Detalle" asp-route-id="@c.Id">Volver</a>
+</div>
+<article class="documento">
+    <header><div><strong>Movimiento de Tierra Alvarado</strong><br /><span class="ayuda">Constancia de abono</span></div><div style="text-align:right">@Model.Constancia<br />@(Model.Revertido ? Formato.Estado("Revertido", "rechazado") : Formato.Estado("Aplicado", "aprobado"))</div></header>
+    <dl class="resumen">
+        <div><dt>Cliente</dt><dd>@cli.Nombre</dd></div><div><dt>Crédito</dt><dd>#@c.Id · @c.Origen</dd></div>
+        <div><dt>Fecha</dt><dd>@Formato.Fecha(Model.Fecha)</dd></div><div><dt>Medio</dt><dd>@Model.Medio</dd></div>
+        <div><dt>Monto abonado</dt><dd class="total">@Formato.Colones(Model.Monto)</dd></div><div><dt>Saldo actual del crédito</dt><dd>@Formato.Colones(c.Saldo)</dd></div>
+    </dl>
+    <p class="ayuda">Registrado por @Model.RegistradoPor.</p>
+</article>

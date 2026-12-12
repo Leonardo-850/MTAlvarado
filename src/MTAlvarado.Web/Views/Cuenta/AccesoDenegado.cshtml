@@ -1,0 +1,6 @@
+@{ ViewData["Title"] = "Acceso denegado"; }
+@await Html.PartialAsync("_Encabezado", ("Acceso denegado", "HU-003", "Su cuenta no tiene permiso para esta operación."))
+<div class="alerta alerta-error" role="alert">
+    La acción solicitada está reservada para otro rol. Si necesita realizarla, solicite el permiso al propietario.
+</div>
+<a class="btn btn-secundario" asp-controller="Panel" asp-action="Index">Volver al panel</a>

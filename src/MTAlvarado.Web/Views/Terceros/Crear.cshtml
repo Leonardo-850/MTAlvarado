@@ -1,0 +1,26 @@
+@model TerceroVm
+@{
+    int? id = ViewBag.Id as int?;
+    var nombreTipo = Model.Tipo == TipoTercero.Cliente ? "cliente" : "proveedor";
+    ViewData["Title"] = id is null ? $"Nuevo {nombreTipo}" : $"Editar {nombreTipo}";
+}
+@await Html.PartialAsync("_Encabezado", ((string)ViewData["Title"]!, "HU-006", "Los datos fiscales se exigen al momento de facturar."))
+<form asp-action="@(id is null ? "Crear" : "Editar")" asp-route-id="@id" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <input type="hidden" asp-for="Tipo" />
+    <div class="campos">
+        <div class="campo"><label asp-for="Identificacion"></label><input asp-for="Identificacion" readonly="@(id is not null)" /><span asp-validation-for="Identificacion"></span></div>
+        <div class="campo"><label asp-for="Nombre"></label><input asp-for="Nombre" /><span asp-validation-for="Nombre"></span></div>
+        <div class="campo"><label asp-for="Telefono"></label><input asp-for="Telefono" type="tel" /></div>
+        <div class="campo"><label asp-for="Correo"></label><input asp-for="Correo" type="email" /><span asp-validation-for="Correo"></span></div>
+        <div class="campo ancho"><label asp-for="Direccion"></label><input asp-for="Direccion" /></div>
+        @if (Model.Tipo == TipoTercero.Cliente)
+        {
+            <div class="campo"><label asp-for="CodigoActividad"></label><input asp-for="CodigoActividad" inputmode="numeric" /><span class="ayuda">Requerido para emitir facturas electrónicas.</span></div>
+        }
+    </div>
+    <div class="pie-form">
+        <button class="btn" type="submit">Guardar</button>
+        <a class="btn btn-secundario" asp-action="Index" asp-route-tipo="@Model.Tipo">Cancelar</a>
+    </div>
+</form>

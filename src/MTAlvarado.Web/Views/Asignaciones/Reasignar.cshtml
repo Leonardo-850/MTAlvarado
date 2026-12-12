@@ -1,0 +1,26 @@
+@model Asignacion
+@{
+    ViewData["Title"] = "Reasignar operador";
+    var ops = (List<Empleado>)ViewBag.Operadores;
+    var proy = (Dictionary<int, string>)ViewBag.TodosProyectos;
+    var eq = (Dictionary<int, string>)ViewBag.TodosEquipos;
+    var emp = (Dictionary<int, string>)ViewBag.TodosEmpleados;
+    var desde = (DateTime)ViewBag.Desde;
+}
+@await Html.PartialAsync("_Encabezado", ("Reasignar operador", "HU-011", "La asignación anterior se conserva para mantener la trazabilidad de los reportes."))
+<dl class="resumen panel" style="max-width:860px">
+    <div><dt>Asignación</dt><dd>#@Model.Id</dd></div>
+    <div><dt>Equipo</dt><dd>@eq[Model.EquipoId]</dd></div>
+    <div><dt>Proyecto</dt><dd>@proy[Model.ProyectoId]</dd></div>
+    <div><dt>Operador actual</dt><dd>@emp[Model.OperadorId]</dd></div>
+    <div><dt>Intervalo</dt><dd>@Formato.FechaHora(Model.Desde) – @Formato.FechaHora(Model.Hasta)</dd></div>
+</dl>
+<form asp-action="Reasignar" asp-route-id="@Model.Id" method="post" class="formulario panel">
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="campos">
+        <div class="campo"><label for="op">Nuevo operador</label>
+            <select id="op" name="nuevoOperadorId">@foreach (var o in ops.Where(o => o.Id != Model.OperadorId)) { <option value="@o.Id">@o.Nombre · @o.Puesto</option> }</select></div>
+        <div class="campo"><label for="desde">Reemplazo desde (fecha y hora)</label><input id="desde" name="desde" type="datetime-local" value="@Formato.Iso(desde)" /></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Confirmar reasignación</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>

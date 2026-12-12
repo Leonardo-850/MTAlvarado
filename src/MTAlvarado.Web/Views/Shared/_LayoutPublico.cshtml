@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Movimiento de Tierra Alvarado: movimiento de tierra, alquiler de maquinaria con operador, caminos y venta de materiales." />
+    <title>@ViewData["Title"] · Movimiento de Tierra Alvarado</title>
+    <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/sitio.css" asp-append-version="true" />
+</head>
+<body class="publico">
+    <partial name="_Iconos" />
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="barra barra-publica">
+        <a class="marca" asp-controller="Inicio" asp-action="Index">
+            <img src="~/img/logo.svg" alt="" width="34" height="34" /> <span>Movimiento de Tierra Alvarado</span>
+        </a>
+        <nav aria-label="Secciones">
+            <a href="#servicios">Servicios</a>
+            <a href="#productos">Productos</a>
+            <a href="#contacto">Contacto</a>
+            <a class="btn btn-secundario btn-chico" asp-controller="Cuenta" asp-action="IniciarSesion">Acceso administrativo</a>
+        </nav>
+    </header>
+    <main id="contenido" tabindex="-1">
+        @RenderBody()
+    </main>
+    <footer class="pie">
+        <p>© @DateTime.Today.Year Movimiento de Tierra Alvarado · Grecia, Alajuela, Costa Rica</p>
+    </footer>
+</body>
+</html>

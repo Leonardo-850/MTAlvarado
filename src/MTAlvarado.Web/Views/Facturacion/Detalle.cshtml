@@ -1,0 +1,68 @@
+@model Comprobante
+@{
+    ViewData["Title"] = Model.Consecutivo;
+    var p = (Proyecto)ViewBag.Proyecto; var cli = (Tercero)ViewBag.Cliente; var cargos = (List<Cargo>)ViewBag.Cargos;
+    var ajustes = (List<Comprobante>)ViewBag.Ajustes; var original = ViewBag.Original as Comprobante;
+    var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ($"{Model.Tipo} {Model.Consecutivo}", "HU-028 · HU-029", $"{p.Codigo} · {cli.Nombre}"))
+@if (Model.Estado == EstadoComprobante.Rechazado)
+{
+    <div class="alerta alerta-error"><strong>Rechazado por Hacienda.</strong> @Model.MensajeHacienda El comprobante no se presenta como aceptado.</div>
+}
+<div class="columnas">
+    <section class="panel">
+        <h2>Comprobante</h2>
+        <dl class="resumen">
+            <div><dt>Estado</dt><dd>@Formato.Estado(Model.Estado)</dd></div>
+            <div><dt>Emitido</dt><dd>@Formato.FechaHora(Model.Emitido)</dd></div>
+            <div><dt>Subtotal</dt><dd>@Formato.Colones(Model.Subtotal)</dd></div>
+            <div><dt>IVA</dt><dd>@Formato.Colones(Model.Iva)</dd></div>
+            <div><dt>Total</dt><dd class="total">@Formato.Colones(Model.Total)</dd></div>
+        </dl>
+        <p class="ayuda" style="word-break:break-all">Clave: @Model.Clave</p>
+        <p><strong>Respuesta de Hacienda:</strong> @(Model.MensajeHacienda ?? "Sin respuesta aún.")</p>
+        @if (original is not null) { <p>Ajusta al comprobante <a asp-action="Detalle" asp-route-id="@original.Id">@original.Consecutivo</a>.</p> }
+        @if (Model.Entrega is not null) { <p><strong>Entrega:</strong> @Model.Entrega</p> }
+        <div class="acciones">
+            <a class="btn btn-secundario" asp-action="Xml" asp-route-id="@Model.Id"><svg class="ic"><use href="#i-descargar" /></svg> Descargar XML</a>
+            @if (esProp && Model.Estado is EstadoComprobante.Enviado or EstadoComprobante.Pendiente)
+            {
+                <form asp-action="ConsultarEstado" asp-route-id="@Model.Id" method="post"><button class="btn"><svg class="ic"><use href="#i-sincronizar" /></svg> Consultar estado / reintentar</button></form>
+            }
+            @if (esProp && Model.Estado == EstadoComprobante.Aceptado)
+            {
+                <form asp-action="Entregar" asp-route-id="@Model.Id" method="post"><button class="btn">Entregar al receptor</button></form>
+            }
+        </div>
+    </section>
+    <section class="panel">
+        <h2>Conceptos vinculados</h2>
+        @if (cargos.Count == 0) { <p class="ayuda">Documento de ajuste sin conceptos de cargo.</p> }
+        else
+        {
+            <div class="tabla-envoltura"><table><tbody>@foreach (var c in cargos) { <tr><td>@c.Descripcion</td><td class="num">@Formato.Colones(c.Monto)</td></tr> }</tbody></table></div>
+        }
+        @if (ajustes.Count > 0)
+        {
+            <h3>Documentos de ajuste</h3>
+            <ul>@foreach (var a in ajustes) { <li><a asp-action="Detalle" asp-route-id="@a.Id">@a.Tipo @a.Consecutivo</a> · @Formato.Colones(a.Total) · @Formato.Estado(a.Estado)</li> }</ul>
+        }
+    </section>
+</div>
+@if (esProp && Model.AjustaA is null && Model.Estado != EstadoComprobante.Pendiente)
+{
+    <section class="panel" style="max-width:860px">
+        <h2>Corregir mediante documento de ajuste</h2>
+        <p class="ayuda">Un comprobante emitido no se edita: su total solo cambia mediante una nota de crédito o débito vinculada.</p>
+        <form asp-action="Ajuste" asp-route-id="@Model.Id" method="post" data-confirmar="¿Registrar y transmitir el documento de ajuste?">
+            <div class="campos campos-3">
+                <div class="campo"><label for="ti">Tipo</label><select id="ti" name="tipo"><option value="credito">Nota de crédito</option><option value="debito">Nota de débito</option></select></div>
+                <div class="campo"><label for="mo">Monto sin IVA (₡)</label><input id="mo" name="monto" type="number" step="0.01" min="0" /></div>
+                <div class="campo"><label for="mt">Motivo</label><input id="mt" name="motivo" /></div>
+            </div>
+            <div class="pie-form"><button class="btn btn-secundario" type="submit">Registrar ajuste</button></div>
+        </form>
+    </section>
+}
+<a class="btn btn-secundario" asp-action="Index">Volver</a>

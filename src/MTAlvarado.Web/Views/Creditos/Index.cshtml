@@ -1,0 +1,35 @@
+@model List<Credito>
+@{
+    ViewData["Title"] = "Créditos y abonos";
+    var clientes = (List<Tercero>)ViewBag.Clientes; var proy = (Dictionary<int, string>)ViewBag.Proyectos;
+    var f = (string)ViewBag.Filtro; var hoy = DateOnly.FromDateTime(DateTime.Today); var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ("Cartera de crédito", "HU-030 · HU-031 · HU-032 · HU-033", "Deudas autorizadas, vencimientos y abonos por cliente."))
+@if (esProp) { <div class="acciones" style="margin-bottom:1rem"><a class="btn" asp-action="Autorizar"><svg class="ic"><use href="#i-mas" /></svg> Autorizar crédito</a></div> }
+<nav class="pestanas" aria-label="Filtrar cartera">
+    @foreach (var (k, t) in new[] { ("todos", "Todos"), ("vigentes", "Vigentes"), ("vencidos", "Vencidos con saldo"), ("cancelados", "Cancelados") })
+    {
+        <a asp-action="Index" asp-route-filtro="@k" class="@(f == k ? "activo" : "")">@t</a>
+    }
+</nav>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>#</th><th>Cliente</th><th>Origen</th><th class="num">Monto</th><th class="num">Abonado</th><th class="num">Saldo</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@c.Id</td><td>@clientes.First(x => x.Id == c.ClienteId).Nombre</td>
+                <td>@c.Origen @if (c.ProyectoId is int p) { <br /><span class="ayuda">@proy[p]</span> }</td>
+                <td class="num">@Formato.Colones(c.Monto)</td><td class="num">@Formato.Colones(c.Monto - c.Saldo)</td>
+                <td class="num"><strong>@Formato.Colones(c.Saldo)</strong></td><td>@Formato.Fecha(c.Vence)</td>
+                <td>@Formato.Estado(c.EstadoAl(hoy))</td>
+                <td><a asp-action="Detalle" asp-route-id="@c.Id">Abrir</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="9" class="vacio">No hay créditos con este filtro.</td></tr> }
+        </tbody>
+        <tfoot><tr><td colspan="5">Saldo total</td><td class="num">@Formato.Colones(Model.Sum(c => c.Saldo))</td><td colspan="3"></td></tr></tfoot>
+    </table>
+</div>
+<p class="ayuda">Los créditos vencidos se muestran como tales sin agregar intereses.</p>

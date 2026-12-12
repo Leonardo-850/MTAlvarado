@@ -1,0 +1,23 @@
+@model CuentaVm
+@{ ViewData["Title"] = "Nueva cuenta"; }
+@await Html.PartialAsync("_Encabezado", ("Nueva cuenta", "HU-002", "La identificación y el correo deben ser únicos."))
+<form asp-action="Crear" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="campos">
+        <div class="campo"><label asp-for="Identificacion"></label><input asp-for="Identificacion" /><span asp-validation-for="Identificacion"></span></div>
+        <div class="campo"><label asp-for="Nombre"></label><input asp-for="Nombre" /><span asp-validation-for="Nombre"></span></div>
+        <div class="campo"><label asp-for="Correo"></label><input asp-for="Correo" type="email" /><span asp-validation-for="Correo"></span></div>
+        <div class="campo"><label asp-for="Rol"></label>
+            <select asp-for="Rol">
+                <option value="Secretaria">Secretaria</option>
+                <option value="Propietario">Propietario</option>
+                <option value="ResponsableTecnico">Responsable técnico</option>
+            </select>
+        </div>
+        <div class="campo"><label asp-for="Contrasena"></label><input asp-for="Contrasena" autocomplete="new-password" /><span class="ayuda">El usuario deberá cambiarla al ingresar.</span><span asp-validation-for="Contrasena"></span></div>
+    </div>
+    <div class="pie-form">
+        <button class="btn" type="submit">Crear cuenta</button>
+        <a class="btn btn-secundario" asp-action="Index">Cancelar</a>
+    </div>
+</form>

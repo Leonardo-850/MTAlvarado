@@ -1,0 +1,86 @@
+@model Proyecto
+@{
+    ViewData["Title"] = Model.Codigo;
+    var pest = (string)ViewBag.Pestana;
+    var cli = (Tercero)ViewBag.Cliente;
+    var asig = (List<Asignacion>)ViewBag.Asignaciones;
+    var reps = (List<ReporteCampo>)ViewBag.Reportes;
+    var cargos = (List<Cargo>)ViewBag.Cargos;
+    var comps = (List<Comprobante>)ViewBag.Comprobantes;
+    var creds = (List<Credito>)ViewBag.Creditos;
+    var saldo = (decimal)ViewBag.Saldo;
+    var esProp = User.IsInRole("Propietario");
+    var eq = (Dictionary<int, string>)ViewBag.NombresEquipo;
+    var emp = (Dictionary<int, string>)ViewBag.NombresEmpleado;
+}
+@await Html.PartialAsync("_Encabezado", ($"{Model.Codigo} · {Model.Nombre}", "HU-009 · HU-012 · HU-025", (string?)null))
+<dl class="resumen panel">
+    <div><dt>Cliente</dt><dd>@cli.Nombre</dd></div>
+    <div><dt>Ubicación</dt><dd>@Model.Ubicacion</dd></div>
+    <div><dt>Inicio</dt><dd>@Formato.Fecha(Model.Inicio)</dd></div>
+    <div><dt>Estado</dt><dd>@Formato.Estado(Model.Estado) @if (Model.CerradoEl is DateTime fc) { <span class="ayuda">el @Formato.Fecha(fc)</span> }</dd></div>
+    <div><dt>Total de cargos</dt><dd>@Formato.Colones(cargos.Sum(c => c.Monto))</dd></div>
+    <div><dt>Cuenta por cobrar</dt><dd class="total">@Formato.Colones(saldo)</dd></div>
+</dl>
+<div class="acciones" style="margin-bottom:1rem">
+    <a class="btn btn-secundario" asp-controller="Cargos" asp-action="Cortes" asp-route-proyectoId="@Model.Id">Cortes semanales</a>
+    <a class="btn btn-secundario" asp-controller="Cargos" asp-action="Consolidado" asp-route-proyectoId="@Model.Id">Consolidado económico</a>
+    @if (Model.Estado == EstadoProyecto.Activo)
+    {
+        <a class="btn btn-secundario" asp-controller="Reportes" asp-action="Crear" asp-route-proyectoId="@Model.Id">Transcribir reporte</a>
+        @if (esProp)
+        {
+            <form asp-action="Cerrar" asp-route-id="@Model.Id" method="post" data-confirmar="¿Confirma el cierre del proyecto? Se liberarán las asignaciones futuras y se generará el consolidado final.">
+                <button class="btn btn-peligro" type="submit">Cerrar proyecto</button>
+            </form>
+        }
+    }
+</div>
+@if (Model.Estado == EstadoProyecto.Cerrado && saldo > 0)
+{
+    <div class="alerta alerta-aviso">Proyecto con cierre operativo y <strong>cuenta por cobrar pendiente de @Formato.Colones(saldo)</strong>.</div>
+}
+<nav class="pestanas" aria-label="Secciones del proyecto">
+    @foreach (var (k, t) in new[] { ("resumen", "Asignaciones"), ("reportes", $"Reportes ({reps.Count})"), ("cargos", $"Cargos ({cargos.Count})"), ("documentos", "Facturas y créditos") })
+    {
+        <a asp-action="Detalle" asp-route-id="@Model.Id" asp-route-pestana="@k" class="@(pest == k ? "activo" : "")">@t</a>
+    }
+</nav>
+@switch (pest)
+{
+    case "reportes":
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Folio</th><th>Fecha</th><th>Equipo</th><th class="num">Horas</th><th>Estado</th><th></th></tr></thead>
+            <tbody>@foreach (var r in reps) { <tr><td>@r.Talonario-@r.Folio</td><td>@Formato.Fecha(r.Fecha)</td><td>@eq[r.EquipoId]</td><td class="num">@Formato.Horas(r.HorasLaborales)</td><td>@Formato.Estado(r.Estado)</td><td><a asp-controller="Reportes" asp-action="Detalle" asp-route-id="@r.Id">Ver</a></td></tr> }
+            @if (reps.Count == 0) { <tr><td colspan="6" class="vacio">Sin reportes.</td></tr> }</tbody>
+        </table></div>
+        break;
+    case "cargos":
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">Precio</th><th class="num">Monto</th><th>Facturado</th></tr></thead>
+            <tbody>@foreach (var c in cargos) { <tr><td>@Formato.Fecha(c.Fecha)</td><td>@c.Tipo</td><td>@c.Descripcion</td><td class="num">@Formato.Numero(c.Cantidad) @c.Unidad</td><td class="num">@Formato.Colones(c.PrecioUnitario)</td><td class="num">@Formato.Colones(c.Monto)</td><td>@(c.FacturaId is null ? Formato.Estado("No facturado", "pendiente") : Formato.Estado("Facturado", "aprobado"))</td></tr> }</tbody>
+            <tfoot><tr><td colspan="5">Total</td><td class="num">@Formato.Colones(cargos.Sum(c => c.Monto))</td><td></td></tr></tfoot>
+        </table></div>
+        break;
+    case "documentos":
+        <h2>Comprobantes electrónicos</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Consecutivo</th><th>Emitido</th><th class="num">Total</th><th>Estado</th><th></th></tr></thead>
+            <tbody>@foreach (var c in comps) { <tr><td>@c.Consecutivo</td><td>@Formato.Fecha(c.Emitido)</td><td class="num">@Formato.Colones(c.Total)</td><td>@Formato.Estado(c.Estado)</td><td><a asp-controller="Facturacion" asp-action="Detalle" asp-route-id="@c.Id">Ver</a></td></tr> }
+            @if (comps.Count == 0) { <tr><td colspan="5" class="vacio">Sin comprobantes.</td></tr> }</tbody>
+        </table></div>
+        <h2>Créditos</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Origen</th><th class="num">Monto</th><th class="num">Saldo</th><th>Vence</th><th></th></tr></thead>
+            <tbody>@foreach (var c in creds) { <tr><td>@c.Origen</td><td class="num">@Formato.Colones(c.Monto)</td><td class="num">@Formato.Colones(c.Saldo)</td><td>@Formato.Fecha(c.Vence)</td><td><a asp-controller="Creditos" asp-action="Detalle" asp-route-id="@c.Id">Ver</a></td></tr> }
+            @if (creds.Count == 0) { <tr><td colspan="5" class="vacio">Sin créditos.</td></tr> }</tbody>
+        </table></div>
+        break;
+    default:
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>#</th><th>Equipo</th><th>Operador</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr></thead>
+            <tbody>@foreach (var a in asig) { <tr><td>@a.Id</td><td>@eq[a.EquipoId]</td><td>@emp[a.OperadorId]</td><td>@Formato.FechaHora(a.Desde)</td><td>@Formato.FechaHora(a.Hasta)</td><td>@(a.Vigente ? Formato.Estado("Vigente", "info") : Formato.Estado("Liberada", "neutro"))</td></tr> }
+            @if (asig.Count == 0) { <tr><td colspan="6" class="vacio">Sin asignaciones.</td></tr> }</tbody>
+        </table></div>
+        break;
+}

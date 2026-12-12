@@ -1,0 +1,50 @@
+@model List<Obligacion>
+@{
+    ViewData["Title"] = "Combustible y aceites";
+    var provs = (List<Tercero>)ViewBag.Proveedores; var est = (string)ViewBag.EstadoFiltro; int? pid = ViewBag.ProveedorId;
+    var hoy = DateOnly.FromDateTime(DateTime.Today); var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ("Combustible y aceites", "HU-034 · HU-035 · HU-036", "Facturas de proveedores, vencimientos y pagos."))
+<form method="get" class="filtros">
+    <div class="campo"><label for="pv">Proveedor</label><select id="pv" name="proveedorId"><option value="">Todos</option>@foreach (var p in provs) { <option value="@p.Id" selected="@(p.Id == pid)">@p.Nombre</option> }</select></div>
+    <div class="campo"><label for="es">Estado</label><select id="es" name="estado">@foreach (var (k, t) in new[] { ("pendientes", "Pendientes"), ("pagadas", "Pagadas"), ("todas", "Todas") }) { <option value="@k" selected="@(k == est)">@t</option> }</select></div>
+    <button class="btn btn-secundario">Filtrar</button>
+    <div class="acciones" style="margin-left:auto">
+        <a class="btn" asp-action="Crear"><svg class="ic"><use href="#i-mas" /></svg> Registrar factura</a>
+        <a class="btn btn-secundario" asp-action="Corte">Corte por proveedor</a>
+    </div>
+</form>
+<form asp-action="Pagar" method="post" data-confirmar="¿Registrar el pago de las facturas seleccionadas?">
+    <div class="tabla-envoltura">
+        <table>
+            <thead><tr>@if (esProp) {<th><span class="sr">Seleccionar</span></th>}<th>Factura</th><th>Proveedor</th><th>Tipo</th><th>Vehículo</th><th>Fecha</th><th>Vence</th><th class="num">Monto</th><th>Estado</th></tr></thead>
+            <tbody>
+            @foreach (var o in Model)
+            {
+                <tr>
+                    @if (esProp) { <td><input type="checkbox" name="ids" value="@o.Id" disabled="@o.Pagada" aria-label="Seleccionar @o.NumeroFactura" /></td> }
+                    <td><strong>@o.NumeroFactura</strong></td><td>@provs.First(p => p.Id == o.ProveedorId).Nombre</td><td>@o.Tipo</td><td>@o.Vehiculo</td>
+                    <td>@Formato.Fecha(o.Fecha)</td><td>@Formato.Fecha(o.Vence)</td><td class="num">@Formato.Colones(o.Monto)</td>
+                    <td>@if (o.Pagada) { @Formato.Estado("Pagada", "aprobado") <br /><span class="ayuda">@Formato.Fecha(o.PagadaEl!.Value) · @o.Respaldo</span> }
+                        else if (o.Vence < hoy) { @Formato.Estado("Vencida", "rechazado") }
+                        else if (o.Vence <= hoy.AddDays(5)) { @Formato.Estado("Por vencer", "pendiente") }
+                        else { @Formato.Estado("Pendiente", "info") }</td>
+                </tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="9" class="vacio">Sin obligaciones.</td></tr> }
+            </tbody>
+            <tfoot><tr><td colspan="@(esProp ? 7 : 6)">Total pendiente</td><td class="num">@Formato.Colones(Model.Where(o => !o.Pagada).Sum(o => o.Monto))</td><td></td></tr></tfoot>
+        </table>
+    </div>
+    @if (esProp)
+    {
+        <fieldset style="max-width:860px">
+            <legend>Registrar pago de las facturas seleccionadas</legend>
+            <div class="campos">
+                <div class="campo"><label for="rp">Respaldo del pago</label><input id="rp" name="respaldo" placeholder="Transferencia BNCR-0000" /></div>
+                <div class="campo"><label for="fp">Fecha</label><input id="fp" name="fecha" type="date" value="@Formato.Iso(hoy)" /></div>
+            </div>
+            <div class="pie-form"><button class="btn" type="submit">Confirmar pago</button></div>
+        </fieldset>
+    }
+</form>

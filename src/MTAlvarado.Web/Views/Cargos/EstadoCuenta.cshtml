@@ -1,0 +1,27 @@
+@model Corte
+@{
+    var p = (Proyecto)ViewBag.Proyecto; var cli = (Tercero)ViewBag.Cliente; var cargos = (List<Cargo>)ViewBag.Cargos; var abonos = (decimal)ViewBag.Abonos;
+    ViewData["Title"] = $"Estado de cuenta #{Model.Id}";
+    var saldo = Model.Acumulado + Model.MontoPeriodo - abonos;
+}
+<div class="acciones no-imprimir" style="margin-bottom:1rem">
+    <button class="btn" type="button" onclick="window.print()"><svg class="ic"><use href="#i-imprimir" /></svg> Imprimir o guardar PDF</button>
+    <a class="btn btn-secundario" asp-action="Cortes" asp-route-proyectoId="@p.Id">Volver a cortes</a>
+</div>
+<article class="documento">
+    <header>
+        <div><strong>Movimiento de Tierra Alvarado</strong><br /><span class="ayuda">Estado de cuenta semanal (no es comprobante fiscal)</span></div>
+        <div style="text-align:right">Corte #@Model.Id<br />@Formato.Fecha(Model.Desde) – @Formato.Fecha(Model.Hasta)</div>
+    </header>
+    <dl class="resumen"><div><dt>Cliente</dt><dd>@cli.Nombre</dd></div><div><dt>Proyecto</dt><dd>@p.Codigo · @p.Nombre</dd></div></dl>
+    <table>
+        <thead><tr><th>Fecha</th><th>Detalle</th><th class="num">Cantidad</th><th class="num">Monto</th></tr></thead>
+        <tbody>@foreach (var c in cargos) { <tr><td>@Formato.Fecha(c.Fecha)</td><td>@c.Descripcion</td><td class="num">@Formato.Numero(c.Cantidad) @c.Unidad</td><td class="num">@Formato.Colones(c.Monto)</td></tr> }</tbody>
+        <tfoot>
+            <tr><td colspan="3">Movimientos del período</td><td class="num">@Formato.Colones(Model.MontoPeriodo)</td></tr>
+            <tr><td colspan="3">Saldo acumulado anterior</td><td class="num">@Formato.Colones(Model.Acumulado)</td></tr>
+            <tr><td colspan="3">Abonos recibidos</td><td class="num">− @Formato.Colones(abonos)</td></tr>
+            <tr><td colspan="3">Saldo del proyecto (antes de impuestos)</td><td class="num">@Formato.Colones(saldo)</td></tr>
+        </tfoot>
+    </table>
+</article>

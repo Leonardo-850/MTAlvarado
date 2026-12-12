@@ -1,0 +1,36 @@
+@model List<ReglaPago>
+@{ ViewData["Title"] = "Reglas de pago"; var hoy = DateOnly.FromDateTime(DateTime.Today); }
+@await Html.PartialAsync("_Encabezado", ("Reglas de pago", "HU-017", "Base de cálculo con vigencia. Las reglas deben validarse antes de usarse."))
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Vigente desde</th><th class="num">Divisor (h)</th><th class="num">Límite diario</th><th class="num">Límite semanal</th><th class="num">Factor extra</th><th class="num">Deducción obrera</th><th>Feriado</th><th>Validada</th><th>Fuente</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@Formato.Fecha(r.VigenteDesde) @if (r == Model.FirstOrDefault(x => x.VigenteDesde <= hoy)) { @Formato.Estado("Vigente", "info") }</td>
+                <td class="num">@Formato.Numero(r.DivisorHoras)</td><td class="num">@Formato.Numero(r.LimiteDiario) h</td><td class="num">@Formato.Numero(r.LimiteSemanal) h</td>
+                <td class="num">× @Formato.Numero(r.FactorHoraExtra)</td><td class="num">@Formato.Numero(r.PorcentajeCcssObrero) %</td>
+                <td>@(r.FactorFeriado is decimal f ? $"× {Formato.Numero(f)}" : "Sin configurar")</td>
+                <td>@(r.ValidadaPorPropietario ? Formato.Estado("Validada", "aprobado") : Formato.Estado("Sin validar", "pendiente"))</td>
+                <td class="ayuda">@r.Fuente</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<form asp-action="Reglas" method="post" class="formulario panel">
+    <h2>Nueva regla con vigencia</h2>
+    <div class="campos campos-3">
+        <div class="campo"><label for="vd">Vigente desde</label><input id="vd" name="VigenteDesde" type="date" value="@Formato.Iso(hoy.AddDays(7))" /></div>
+        <div class="campo"><label for="dv">Divisor de horas</label><input id="dv" name="DivisorHoras" type="number" step="0.01" value="48" /><span class="ayuda">Salario semanal ÷ divisor = tarifa ordinaria.</span></div>
+        <div class="campo"><label for="fe">Factor hora extra</label><input id="fe" name="FactorHoraExtra" type="number" step="0.01" value="1.5" /></div>
+        <div class="campo"><label for="ld">Límite diario (h)</label><input id="ld" name="LimiteDiario" type="number" step="0.5" value="8" /></div>
+        <div class="campo"><label for="ls">Límite semanal (h)</label><input id="ls" name="LimiteSemanal" type="number" step="0.5" value="48" /></div>
+        <div class="campo"><label for="cc">Deducción obrera (%)</label><input id="cc" name="PorcentajeCcssObrero" type="number" step="0.01" value="10.67" /></div>
+        <div class="campo"><label for="ff">Factor feriado</label><input id="ff" name="FactorFeriado" type="number" step="0.01" placeholder="Ej. 2" /></div>
+        <div class="campo ancho"><label for="fu">Fuente normativa</label><input id="fu" name="Fuente" placeholder="Código de Trabajo, tabla CCSS vigente…" /></div>
+        <div class="campo ancho"><label class="check"><input type="checkbox" name="ValidadaPorPropietario" value="true" /> Confirmo que la regla fue validada (contador o asesor laboral)</label></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Guardar regla</button></div>
+</form>

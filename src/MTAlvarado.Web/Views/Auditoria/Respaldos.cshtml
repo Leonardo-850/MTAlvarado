@@ -1,0 +1,36 @@
+@model List<Respaldo>
+@{ ViewData["Title"] = "Respaldos"; var esTec = User.IsInRole("ResponsableTecnico"); var ultimo = Model.Where(r => r.Tipo != "Restauración de prueba").FirstOrDefault(); }
+@await Html.PartialAsync("_Encabezado", ("Respaldos y restauración", "HU-046", "Respaldo externo diario cifrado y prueba mensual de restauración en un entorno aislado."))
+@if (ultimo is not null)
+{
+    <div class="alerta @(ultimo.Exitoso ? "alerta-exito" : "alerta-error")">
+        Último respaldo: @Formato.FechaHora(ultimo.Fecha) · <strong>@(ultimo.Exitoso ? "Exitoso" : "Fallido")</strong> · @ultimo.Detalle
+    </div>
+}
+@if (esTec)
+{
+    <section class="panel">
+        <h2>Ejecutar respaldo</h2>
+        <form asp-action="EjecutarRespaldo" method="post" class="filtros">
+            <label class="check"><input type="checkbox" name="simularFalla" value="true" /> Simular un fallo</label>
+            <button class="btn" type="submit"><svg class="ic"><use href="#i-respaldo" /></svg> Ejecutar respaldo ahora</button>
+        </form>
+    </section>
+}
+else { <p class="ayuda">Solo el responsable técnico ejecuta respaldos y restauraciones. El propietario puede consultar su estado.</p> }
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Resultado</th><th>Ubicación lógica</th><th>Detalle</th>@if (esTec) {<th></th>}</tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@Formato.FechaHora(r.Fecha)</td><td>@r.Tipo</td>
+                <td>@(r.Exitoso ? Formato.Estado("Exitoso", "aprobado") : Formato.Estado("Fallido", "rechazado"))</td>
+                <td><code>@r.Ubicacion</code></td><td class="ayuda">@r.Detalle</td>
+                @if (esTec) { <td>@if (r.Exitoso && r.Tipo == "Respaldo diario") { <form asp-action="RestaurarPrueba" asp-route-id="@r.Id" method="post" data-confirmar="¿Restaurar esta copia en el entorno aislado? Producción no se modifica."><button class="btn btn-secundario btn-chico">Restaurar en entorno aislado</button></form> }</td> }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

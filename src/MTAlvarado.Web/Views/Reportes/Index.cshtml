@@ -1,0 +1,45 @@
+@model List<ReporteCampo>
+@{
+    ViewData["Title"] = "Reportes de campo";
+    var np = (Dictionary<int, string>)ViewBag.NProyectos;
+    var ne = (Dictionary<int, string>)ViewBag.NEquipos;
+    var no = (Dictionary<int, string>)ViewBag.NEmpleados;
+    var proyectos = (List<Proyecto>)ViewBag.ListaProyectos;
+    var est = ViewBag.Estado as EstadoReporte?;
+}
+@await Html.PartialAsync("_Encabezado", ("Reportes de campo", "HU-013 · HU-014 · HU-015 · HU-016", "Transcripción de los reportes diarios y revisión de horas."))
+<nav class="pestanas" aria-label="Filtrar por estado">
+    <a asp-action="Index" class="@(est is null ? "activo" : "")">Todos</a>
+    <a asp-action="Index" asp-route-estado="PendienteRevision" class="@(est == EstadoReporte.PendienteRevision ? "activo" : "")">Pendientes de revisión</a>
+    <a asp-action="Index" asp-route-estado="Devuelto" class="@(est == EstadoReporte.Devuelto ? "activo" : "")">Devueltos</a>
+    <a asp-action="Index" asp-route-estado="Aprobado" class="@(est == EstadoReporte.Aprobado ? "activo" : "")">Aprobados</a>
+</nav>
+<form method="get" class="filtros">
+    @if (est is not null) { <input type="hidden" name="estado" value="@est" /> }
+    <div class="campo"><label for="pr">Proyecto</label>
+        <select id="pr" name="proyectoId"><option value="">Todos</option>@foreach (var p in proyectos) { <option value="@p.Id" selected="@(p.Id == (int?)ViewBag.ProyectoId)">@p.Codigo</option> }</select></div>
+    <button class="btn btn-secundario">Filtrar</button>
+    <a class="btn" asp-action="Crear" style="margin-left:auto"><svg class="ic"><use href="#i-mas" /></svg> Transcribir reporte</a>
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Folio</th><th>Fecha</th><th>Proyecto</th><th>Equipo</th><th>Operador</th><th>Entrada – salida</th><th class="num">Horas</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td><strong>@r.Talonario-@r.Folio</strong></td>
+                <td>@Formato.Fecha(r.Fecha)</td>
+                <td>@np[r.ProyectoId]</td>
+                <td>@ne[r.EquipoId]</td>
+                <td>@no[r.OperadorId]</td>
+                <td>@Formato.FechaHora(r.Entrada) – @Formato.FechaHora(r.Salida)</td>
+                <td class="num">@Formato.Horas(r.HorasLaborales)</td>
+                <td>@Formato.Estado(r.Estado)</td>
+                <td><a asp-action="Detalle" asp-route-id="@r.Id">@(User.IsInRole("Propietario") && r.Estado == EstadoReporte.PendienteRevision ? "Revisar" : "Ver")</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="9" class="vacio">No hay reportes con este filtro.</td></tr> }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,51 @@
+@{
+    ViewData["Title"] = "Emitir factura";
+    var proys = (List<Proyecto>)ViewBag.Proyectos;
+    int? pid = ViewBag.ProyectoId;
+    var cli = ViewBag.Cliente as Tercero;
+    var cargos = ViewBag.Cargos as List<Cargo>;
+    var esProp = User.IsInRole("Propietario");
+    var iva = (decimal)ViewBag.Iva;
+    var facturados = (HashSet<int>)ViewBag.Facturados;
+}
+@await Html.PartialAsync("_Encabezado", ("Emitir factura electrónica", "HU-027 · HU-006 · HU-026", "El propietario selecciona los conceptos y confirma la emisión."))
+@if (!esProp)
+{
+    <div class="alerta alerta-aviso">La emisión de comprobantes está reservada al propietario. Puede consultar los conceptos pendientes de facturar.</div>
+}
+@if (!(bool)ViewBag.ConfigCompleta)
+{
+    <div class="alerta alerta-error">La configuración tributaria está incompleta. No se podrá transmitir hasta completarla.</div>
+}
+<form method="get" class="filtros">
+    <div class="campo"><label for="pr">Proyecto</label><select id="pr" name="proyectoId"><option value="">Seleccione…</option>@foreach (var p in proys) { <option value="@p.Id" selected="@(p.Id == pid)">@p.Codigo · @p.Nombre</option> }</select></div>
+    <button class="btn btn-secundario">Ver conceptos</button>
+</form>
+@if (cargos is not null && cli is not null)
+{
+    <section class="panel">
+        <h2>Receptor: @cli.Nombre</h2>
+        <p>Identificación @cli.Identificacion · @(string.IsNullOrEmpty(cli.Correo) ? "sin correo" : cli.Correo) · Datos fiscales: @(cli.DatosFiscalesCompletos ? Formato.Estado("Completos", "aprobado") : Formato.Estado("Incompletos", "pendiente"))</p>
+        <form asp-action="Emitir" method="post" data-confirmar="¿Confirma la emisión del comprobante electrónico con los conceptos seleccionados? Se enviará a Hacienda.">
+            <input type="hidden" name="proyectoId" value="@pid" />
+            <div class="tabla-envoltura"><table>
+                <thead><tr><th><span class="sr">Seleccionar</span></th><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th>Estado</th></tr></thead>
+                <tbody>
+                @foreach (var c in cargos)
+                {
+                    var facturado = facturados.Contains(c.Id);
+                    <tr class="@(facturado ? "inactivo" : "")">
+                        <td><input type="checkbox" name="cargoIds" value="@c.Id" id="c-@c.Id" data-concepto data-monto="@c.Monto.ToString(System.Globalization.CultureInfo.InvariantCulture)" disabled="@(facturado || !esProp)" aria-label="Incluir @c.Descripcion" /></td>
+                        <td>@Formato.Fecha(c.Fecha)</td><td><label for="c-@c.Id" style="font-weight:400">@c.Descripcion</label></td>
+                        <td class="num">@Formato.Colones(c.Monto)</td>
+                        <td>@(facturado ? Formato.Estado($"Facturado (#{c.FacturaId})", "aprobado") : c.FacturaId is int fr ? Formato.Estado($"Factura #{fr} rechazada: puede refacturarse", "rechazado") : Formato.Estado("Por facturar", "pendiente"))</td>
+                    </tr>
+                }
+                @if (cargos.Count == 0) { <tr><td colspan="5" class="vacio">El proyecto no tiene cargos.</td></tr> }
+                </tbody>
+            </table></div>
+            <p class="calculo" id="calculo-factura" data-iva="@iva.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-live="polite"></p>
+            @if (esProp) { <div class="pie-form"><button class="btn" type="submit"><svg class="ic"><use href="#i-factura" /></svg> Emitir factura electrónica</button></div> }
+        </form>
+    </section>
+}

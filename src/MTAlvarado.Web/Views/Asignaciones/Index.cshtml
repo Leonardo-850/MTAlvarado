@@ -1,0 +1,33 @@
+@model List<Asignacion>
+@{
+    ViewData["Title"] = "Asignaciones";
+    var proy = (Dictionary<int, string>)ViewBag.TodosProyectos;
+    var eq = (Dictionary<int, string>)ViewBag.TodosEquipos;
+    var emp = (Dictionary<int, string>)ViewBag.TodosEmpleados;
+    var equipos = (List<Equipo>)ViewBag.Equipos;
+    var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ("Asignación de maquinaria", "HU-010 · HU-011", "Un equipo no puede quedar comprometido dos veces en el mismo intervalo."))
+<form method="get" class="filtros">
+    <div class="campo"><label for="eq">Equipo</label>
+        <select id="eq" name="equipoId"><option value="">Todos</option>@foreach (var e in equipos) { <option value="@e.Id" selected="@(e.Id == (int?)ViewBag.EquipoId)">@e.Codigo · @e.Descripcion</option> }</select></div>
+    <button class="btn btn-secundario">Filtrar</button>
+    @if (esProp) { <a class="btn" asp-action="Crear" style="margin-left:auto"><svg class="ic"><use href="#i-mas" /></svg> Nueva asignación</a> }
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>#</th><th>Equipo</th><th>Operador</th><th>Proyecto</th><th>Desde</th><th>Hasta</th><th>Observación</th>@if (esProp) {<th></th>}</tr></thead>
+        <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.Id</td><td><strong>@eq[a.EquipoId]</strong></td><td>@emp[a.OperadorId]</td><td>@proy[a.ProyectoId]</td>
+                <td>@Formato.FechaHora(a.Desde)</td><td>@Formato.FechaHora(a.Hasta)</td>
+                <td class="ayuda">@(a.ReemplazaA is int r ? $"Reemplaza la asignación #{r}" : "")</td>
+                @if (esProp) { <td>@if (a.Hasta > DateTime.Now) { <a class="btn btn-secundario btn-chico" asp-action="Reasignar" asp-route-id="@a.Id">Reasignar operador</a> }</td> }
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="8" class="vacio">No hay asignaciones vigentes.</td></tr> }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,28 @@
+@model List<PagoEmpleado>
+@{ ViewData["Title"] = "Pagos a empleados"; var emp = (Dictionary<int, string>)ViewBag.Empleados; var esProp = User.IsInRole("Propietario"); }
+@await Html.PartialAsync("_Encabezado", ("Pagos a empleados", "HU-018 · HU-020 · HU-021", "Cálculos semanales, aprobación del propietario y registro del pago."))
+<div class="acciones" style="margin-bottom:1rem">
+    <a class="btn" asp-action="Preparar"><svg class="ic"><use href="#i-mas" /></svg> Preparar pago semanal</a>
+    <a class="btn btn-secundario" asp-action="Historial">Historial y comprobantes</a>
+    @if (esProp) { <a class="btn btn-secundario" asp-action="Reglas">Reglas de pago</a> }
+</div>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>#</th><th>Empleado</th><th>Semana</th><th class="num">Bruto</th><th class="num">Deducciones</th><th class="num">Neto</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td>@p.Id</td><td>@emp[p.EmpleadoId]</td>
+                <td>@Formato.Fecha(p.SemanaInicio) – @Formato.Fecha(p.SemanaInicio.AddDays(6))</td>
+                <td class="num">@Formato.Colones(p.Bruto)</td>
+                <td class="num">@Formato.Colones(p.DeduccionCcss + p.CuotaAnticipo + p.OtrasDeducciones)</td>
+                <td class="num"><strong>@Formato.Colones(p.Neto)</strong></td>
+                <td>@Formato.Estado(p.Estado)</td>
+                <td><a asp-action="Detalle" asp-route-id="@p.Id">Ver</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="8" class="vacio">Aún no hay pagos.</td></tr> }
+        </tbody>
+    </table>
+</div>

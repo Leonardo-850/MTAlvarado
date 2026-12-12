@@ -1,0 +1,61 @@
+@{
+    Layout = "_LayoutPublico";
+    ViewData["Title"] = "Inicio";
+    var pubs = (List<Publicacion>)ViewBag.Publicaciones;
+    var wa = ViewBag.EnlaceWhatsApp as string;
+}
+<section class="heroe">
+    <div class="heroe-interno">
+        <h1>Movimiento de tierra y maquinaria para su proyecto</h1>
+        <p>Trabajamos con excavadora, back hoe, niveladora y vagonetas, con operadores de experiencia, para construcción, caminos y fincas.</p>
+        @if (wa is not null)
+        {
+            <a class="btn btn-whatsapp" href="@wa" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whatsapp" /></svg> Consultar por WhatsApp</a>
+        }
+    </div>
+</section>
+
+<section class="seccion" id="servicios" aria-labelledby="t-servicios">
+    <h2 id="t-servicios">Servicios</h2>
+    <div class="oferta">
+        @foreach (var p in pubs.Where(p => p.Categoria == "Servicio"))
+        {
+            <article>
+                <svg class="ic-grande" aria-hidden="true"><use href="#i-@p.Icono" /></svg>
+                <h3>@p.Titulo</h3>
+                <p>@p.Descripcion</p>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="seccion" id="productos" aria-labelledby="t-productos">
+    <h2 id="t-productos">Productos</h2>
+    <div class="oferta">
+        @foreach (var p in pubs.Where(p => p.Categoria == "Producto"))
+        {
+            <article>
+                <svg class="ic-grande" aria-hidden="true"><use href="#i-@p.Icono" /></svg>
+                <h3>@p.Titulo</h3>
+                <p>@p.Descripcion</p>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="seccion" id="contacto" aria-labelledby="t-contacto">
+    <div class="contacto">
+        <div>
+            <h2 id="t-contacto" style="margin-top:0">¿Necesita un trabajo?</h2>
+            <p style="margin:0">Escríbanos y le explicamos costos y disponibilidad. Abrir la conversación no reserva maquinaria automáticamente.</p>
+        </div>
+        @if (wa is not null)
+        {
+            <a class="btn btn-whatsapp" href="@wa" target="_blank" rel="noopener"><svg class="ic"><use href="#i-whatsapp" /></svg> Abrir WhatsApp</a>
+        }
+        else
+        {
+            <p>El contacto por WhatsApp no está disponible en este momento.</p>
+        }
+    </div>
+</section>

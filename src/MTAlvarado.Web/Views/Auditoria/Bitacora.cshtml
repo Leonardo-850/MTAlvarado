@@ -1,0 +1,23 @@
+@model List<EventoBitacora>
+@{ ViewData["Title"] = "Bitácora"; var us = (List<string>)ViewBag.Usuarios; var en = (List<string>)ViewBag.Entidades; }
+@await Html.PartialAsync("_Encabezado", ("Bitácora de operaciones", "HU-045", "Registro de solo lectura: los eventos no pueden modificarse ni borrarse desde la aplicación."))
+<form method="get" class="filtros">
+    <div class="campo"><label for="us">Usuario</label><select id="us" name="usuario"><option value="">Todos</option>@foreach (var u in us) { <option selected="@(u == (string?)ViewBag.Usuario)">@u</option> }</select></div>
+    <div class="campo"><label for="en">Entidad</label><select id="en" name="entidad"><option value="">Todas</option>@foreach (var e in en) { <option selected="@(e == (string?)ViewBag.Entidad)">@e</option> }</select></div>
+    <div class="campo"><label for="de">Desde</label><input id="de" name="desde" type="date" value="@Formato.Iso((DateOnly)ViewBag.Desde)" /></div>
+    <div class="campo"><label for="ha">Hasta</label><input id="ha" name="hasta" type="date" value="@Formato.Iso((DateOnly)ViewBag.Hasta)" /></div>
+    <button class="btn btn-secundario">Filtrar</button>
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Entidad</th><th>Acción</th><th>Referencia</th><th>Detalle</th></tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr><td>@Formato.FechaHora(e.Fecha)</td><td>@e.Usuario</td><td>@e.Entidad</td><td>@e.Accion</td><td>@e.Referencia</td><td class="ayuda">@e.Detalle</td></tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="6" class="vacio">No hay eventos que coincidan.</td></tr> }
+        </tbody>
+    </table>
+</div>
+<p class="ayuda">@Model.Count evento(s). La bitácora omite datos sensibles como contraseñas y llaves.</p>

@@ -1,0 +1,11 @@
+@model (string Titulo, string Historias, string? Descripcion)
+<div class="encabezado">
+    <div>
+        <h1>@Model.Titulo</h1>
+        @if (!string.IsNullOrEmpty(Model.Descripcion))
+        {
+            <p class="sub">@Model.Descripcion</p>
+        }
+    </div>
+    <p class="hu" title="Historias de usuario que cubre esta pantalla">@Model.Historias</p>
+</div>

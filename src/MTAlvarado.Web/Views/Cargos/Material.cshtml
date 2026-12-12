@@ -1,0 +1,20 @@
+@model MaterialEnvioVm
+@{
+    ViewData["Title"] = "Registrar material y envío";
+    var proys = (List<Proyecto>)ViewBag.Proyectos;
+    var mats = (List<PrecioMaterial>)ViewBag.Materiales;
+    var tkm = (decimal)ViewBag.TarifaKm;
+}
+@await Html.PartialAsync("_Encabezado", ("Registrar material y envío", "HU-023 · HU-008", "El envío se calcula con la distancia facturable, no con el kilometraje del vehículo."))
+<form asp-action="Material" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="campos">
+        <div class="campo ancho"><label asp-for="ProyectoId"></label><select asp-for="ProyectoId"><option value="0">Seleccione…</option>@foreach (var p in proys) { <option value="@p.Id">@p.Codigo · @p.Nombre</option> }</select><span asp-validation-for="ProyectoId"></span></div>
+        <div class="campo"><label asp-for="MaterialId"></label><select asp-for="MaterialId" data-material><option value="0" data-precio="0">Seleccione…</option>@foreach (var m in mats) { <option value="@m.Id" data-precio="@m.PrecioUnidad.ToString(System.Globalization.CultureInfo.InvariantCulture)">@m.Material · @Formato.Colones(m.PrecioUnidad)/m³</option> }</select><span asp-validation-for="MaterialId"></span></div>
+        <div class="campo"><label asp-for="Fecha"></label><input asp-for="Fecha" type="date" value="@Formato.Iso(Model.Fecha)" /></div>
+        <div class="campo"><label asp-for="Cantidad"></label><input asp-for="Cantidad" type="number" step="0.01" data-cantidad /><span asp-validation-for="Cantidad"></span></div>
+        <div class="campo"><label asp-for="KmFacturables"></label><input asp-for="KmFacturables" type="number" step="0.1" data-km-facturable /><span class="ayuda">Tarifa @Formato.Colones(tkm) por km, sin duplicar por el regreso.</span><span asp-validation-for="KmFacturables"></span></div>
+    </div>
+    <p class="calculo" id="calculo-material" data-tarifa-km="@tkm.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-live="polite"></p>
+    <div class="pie-form"><button class="btn" type="submit">Guardar entrega</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>

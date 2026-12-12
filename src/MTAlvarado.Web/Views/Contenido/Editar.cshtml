@@ -1,0 +1,17 @@
+@model PublicacionVm
+@{ ViewData["Title"] = Model.Id == 0 ? "Nueva publicación" : "Editar publicación"; }
+@await Html.PartialAsync("_Encabezado", ((string)ViewData["Title"]!, "HU-042", "Los cambios quedan registrados con su cuenta."))
+<form asp-action="Editar" method="post" class="formulario panel" novalidate>
+    <input type="hidden" asp-for="Id" />
+    <div class="campos">
+        <div class="campo"><label asp-for="Categoria"></label><select asp-for="Categoria"><option>Servicio</option><option>Producto</option></select></div>
+        <div class="campo"><label asp-for="Icono"></label>
+            <select asp-for="Icono">
+                <option value="excavadora">Excavadora</option><option value="maquina">Maquinaria</option><option value="camino">Camino</option><option value="material">Material</option>
+            </select></div>
+        <div class="campo ancho"><label asp-for="Titulo"></label><input asp-for="Titulo" maxlength="80" /><span asp-validation-for="Titulo"></span></div>
+        <div class="campo ancho"><label asp-for="Descripcion"></label><textarea asp-for="Descripcion" maxlength="400"></textarea><span asp-validation-for="Descripcion"></span></div>
+        <div class="campo ancho"><label class="check"><input type="checkbox" asp-for="Publicada" /> Publicada (visible para los visitantes)</label></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Guardar publicación</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>

@@ -1,0 +1,64 @@
+@model Credito
+@{
+    ViewData["Title"] = $"Crédito #{Model.Id}";
+    var cli = (Tercero)ViewBag.Cliente; var proy = ViewBag.Proyecto as Proyecto; var fac = ViewBag.Factura as Comprobante;
+    var hoy = DateOnly.FromDateTime(DateTime.Today); var estado = Model.EstadoAl(hoy); var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ($"Crédito #{Model.Id} · {cli.Nombre}", "HU-031 · HU-032 · HU-033", Model.Origen))
+@if (estado == EstadoCredito.Vencido) { <div class="alerta alerta-error">Crédito <strong>vencido</strong> desde el @Formato.Fecha(Model.Vence) con saldo pendiente. No se agregan intereses.</div> }
+<dl class="resumen panel">
+    <div><dt>Monto autorizado</dt><dd>@Formato.Colones(Model.Monto)</dd></div>
+    <div><dt>Abonado</dt><dd>@Formato.Colones(Model.Monto - Model.Saldo)</dd></div>
+    <div><dt>Saldo</dt><dd class="total">@Formato.Colones(Model.Saldo)</dd></div>
+    <div><dt>Autorizado</dt><dd>@Formato.Fecha(Model.Autorizado)</dd></div>
+    <div><dt>Vence</dt><dd>@Formato.Fecha(Model.Vence)</dd></div>
+    <div><dt>Estado</dt><dd>@Formato.Estado(estado)</dd></div>
+    <div><dt>Proyecto</dt><dd>@if (proy is not null) { <a asp-controller="Proyectos" asp-action="Detalle" asp-route-id="@proy.Id">@proy.Codigo</a> } else { <span>—</span> }</dd></div>
+    <div><dt>Factura vinculada</dt><dd>@if (fac is not null) { <a asp-controller="Facturacion" asp-action="Detalle" asp-route-id="@fac.Id">@fac.Consecutivo</a> } else { <span>—</span> }</dd></div>
+</dl>
+<div class="columnas">
+    <section class="panel">
+        <h2>Abonos</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Fecha</th><th>Constancia</th><th>Medio</th><th class="num">Monto</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var a in Model.Abonos.OrderByDescending(a => a.Fecha))
+            {
+                <tr class="@(a.Revertido ? "inactivo" : "")">
+                    <td>@Formato.Fecha(a.Fecha)</td><td>@a.Constancia</td><td>@a.Medio</td><td class="num">@Formato.Colones(a.Monto)</td>
+                    <td>@(a.Revertido ? Formato.Estado("Revertido", "rechazado") : Formato.Estado("Aplicado", "aprobado"))@if (a.Revertido) { <br /><span class="ayuda">@a.MotivoReversion</span> }</td>
+                    <td><a asp-action="Constancia" asp-route-id="@Model.Id" asp-route-abonoId="@a.Id">Constancia</a></td>
+                </tr>
+                @if (esProp && !a.Revertido)
+                {
+                    <tr><td colspan="6">
+                        <form asp-action="Revertir" asp-route-id="@Model.Id" method="post" class="acciones" data-confirmar="¿Revertir el abono @a.Constancia? Se conservará en el historial.">
+                            <input type="hidden" name="abonoId" value="@a.Id" />
+                            <label class="sr" for="mr-@a.Id">Motivo de reversión</label>
+                            <input id="mr-@a.Id" name="motivo" placeholder="Motivo de la reversión" style="max-width:280px" />
+                            <button class="btn btn-secundario btn-chico">Revertir abono</button>
+                        </form>
+                    </td></tr>
+                }
+            }
+            @if (Model.Abonos.Count == 0) { <tr><td colspan="6" class="vacio">Sin abonos.</td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+    <section class="panel">
+        <h2>Registrar abono</h2>
+        @if (Model.Saldo <= 0) { <p>La deuda está cancelada. Se conserva en el historial.</p> }
+        else
+        {
+            <form asp-action="Abonar" asp-route-id="@Model.Id" method="post">
+                <div class="campo"><label for="mo">Monto (₡)</label><input id="mo" name="monto" type="number" step="0.01" min="0" max="@Model.Saldo.ToString(System.Globalization.CultureInfo.InvariantCulture)" /><span class="ayuda">Saldo disponible: @Formato.Colones(Model.Saldo)</span></div>
+                <div class="campos" style="margin-top:1rem">
+                    <div class="campo"><label for="me">Medio</label><select id="me" name="medio"><option>SINPE</option><option>Transferencia</option><option>Efectivo</option><option>Cheque</option></select></div>
+                    <div class="campo"><label for="fe">Fecha</label><input id="fe" name="fecha" type="date" value="@Formato.Iso(hoy)" /></div>
+                </div>
+                <div class="pie-form"><button class="btn" type="submit">Registrar abono</button></div>
+            </form>
+        }
+    </section>
+</div>
+<a class="btn btn-secundario" asp-action="Index">Volver a la cartera</a>

@@ -1,0 +1,42 @@
+@model EmpleadoVm
+@{
+    var nuevo = Model.Id == 0;
+    ViewData["Title"] = nuevo ? "Nuevo empleado" : "Editar empleado";
+    var equipos = (List<string>)ViewBag.Equipos;
+    var historial = ViewBag.Historial as List<VigenciaSalarial>;
+}
+@await Html.PartialAsync("_Encabezado", ((string)ViewData["Title"]!, "HU-005", nuevo ? "La identificación no puede repetirse." : "Un cambio de salario se aplica desde su fecha de vigencia y no modifica pagos anteriores."))
+<form asp-action="@(nuevo ? "Crear" : "Editar")" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="campos">
+        <div class="campo"><label asp-for="Identificacion"></label><input asp-for="Identificacion" readonly="@(!nuevo)" /><span asp-validation-for="Identificacion"></span></div>
+        <div class="campo"><label asp-for="Nombre"></label><input asp-for="Nombre" /><span asp-validation-for="Nombre"></span></div>
+        <div class="campo"><label asp-for="Telefono"></label><input asp-for="Telefono" type="tel" /></div>
+        <div class="campo"><label asp-for="Puesto"></label><input asp-for="Puesto" /><span asp-validation-for="Puesto"></span></div>
+        <div class="campo"><label asp-for="EquipoHabitual"></label>
+            <select asp-for="EquipoHabitual"><option value="">Sin equipo habitual</option>@foreach (var c in equipos) { <option value="@c">@c</option> }</select>
+        </div>
+        <div class="campo"><label asp-for="JornadaSemanalHoras"></label><input asp-for="JornadaSemanalHoras" type="number" min="1" max="72" /><span asp-validation-for="JornadaSemanalHoras"></span></div>
+        <div class="campo"><label asp-for="SalarioBaseSemanal"></label><input asp-for="SalarioBaseSemanal" type="number" min="0" step="0.01" /><span asp-validation-for="SalarioBaseSemanal"></span></div>
+        <div class="campo"><label asp-for="VigenteDesde"></label><input asp-for="VigenteDesde" type="date" value="@Formato.Iso(Model.VigenteDesde)" /><span class="ayuda">Aplica al salario si se modifica.</span></div>
+        @if (!nuevo)
+        {
+            <div class="campo ancho"><label class="check"><input type="checkbox" asp-for="Activo" /> Empleado activo</label></div>
+        }
+    </div>
+    <div class="pie-form">
+        <button class="btn" type="submit">Guardar</button>
+        <a class="btn btn-secundario" asp-action="Index">Cancelar</a>
+    </div>
+</form>
+@if (historial is not null)
+{
+    <section class="panel" style="max-width:860px">
+        <h2>Historial salarial</h2>
+        <div class="tabla-envoltura"><table>
+            <thead><tr><th>Vigente desde</th><th class="num">Salario semanal</th></tr></thead>
+            <tbody>@foreach (var h in historial.OrderByDescending(h => h.Desde)) { <tr><td>@Formato.Fecha(h.Desde)</td><td class="num">@Formato.Colones(h.SalarioSemanal)</td></tr> }</tbody>
+        </table></div>
+    </section>
+}

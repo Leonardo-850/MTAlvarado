@@ -1,0 +1,38 @@
+@model List<Corte>
+@{
+    var p = (Proyecto)ViewBag.Proyecto;
+    var cli = (Tercero)ViewBag.Cliente;
+    var semana = (DateOnly)ViewBag.Semana;
+    var cargos = (List<Cargo>)ViewBag.CargosSemana;
+    var acum = (decimal)ViewBag.Acumulado;
+    ViewData["Title"] = $"Cortes de {p.Codigo}";
+}
+@await Html.PartialAsync("_Encabezado", ($"Cortes semanales · {p.Codigo}", "HU-024", $"{p.Nombre} · {cli.Nombre}"))
+<form method="get" class="filtros">
+    <input type="hidden" name="proyectoId" value="@p.Id" />
+    <div class="campo"><label for="se">Semana</label><input id="se" name="semana" type="date" value="@Formato.Iso(semana)" /></div>
+    <button class="btn btn-secundario">Ver semana</button>
+</form>
+<section class="panel">
+    <h2>Semana del @Formato.Fecha(semana) al @Formato.Fecha(semana.AddDays(6))</h2>
+    <div class="tabla-envoltura"><table>
+        <thead><tr><th>Fecha</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">Monto</th><th>En corte</th></tr></thead>
+        <tbody>@foreach (var c in cargos) { <tr><td>@Formato.Fecha(c.Fecha)</td><td>@c.Descripcion</td><td class="num">@Formato.Numero(c.Cantidad) @c.Unidad</td><td class="num">@Formato.Colones(c.Monto)</td><td>@(c.CorteId is int k ? $"#{k}" : "Nuevo")</td></tr> }
+        @if (cargos.Count == 0) { <tr><td colspan="5" class="vacio">No hay cargos en esta semana.</td></tr> }</tbody>
+        <tfoot>
+            <tr><td colspan="3">Movimientos del período</td><td class="num">@Formato.Colones(cargos.Sum(c => c.Monto))</td><td></td></tr>
+            <tr><td colspan="3">Acumulado de períodos anteriores</td><td class="num">@Formato.Colones(acum)</td><td></td></tr>
+        </tfoot>
+    </table></div>
+    <form asp-action="GenerarCorte" method="post">
+        <input type="hidden" name="proyectoId" value="@p.Id" /><input type="hidden" name="semana" value="@Formato.Iso(semana)" />
+        <button class="btn" type="submit" disabled="@(cargos.Count == 0)">Generar estado de cuenta</button>
+        <span class="ayuda">No emite una factura electrónica.</span>
+    </form>
+</section>
+<h2>Cortes generados</h2>
+<div class="tabla-envoltura"><table>
+    <thead><tr><th>#</th><th>Período</th><th class="num">Monto del período</th><th class="num">Acumulado anterior</th><th>Generado</th><th></th></tr></thead>
+    <tbody>@foreach (var c in Model) { <tr><td>@c.Id</td><td>@Formato.Fecha(c.Desde) – @Formato.Fecha(c.Hasta)</td><td class="num">@Formato.Colones(c.MontoPeriodo)</td><td class="num">@Formato.Colones(c.Acumulado)</td><td>@Formato.FechaHora(c.Generado)</td><td><a asp-action="EstadoCuenta" asp-route-id="@c.Id">Ver estado de cuenta</a></td></tr> }
+    @if (Model.Count == 0) { <tr><td colspan="6" class="vacio">Aún no hay cortes.</td></tr> }</tbody>
+</table></div>

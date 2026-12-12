@@ -1,0 +1,21 @@
+@model ConfiguracionTributaria
+@{ ViewData["Title"] = "Configuración tributaria"; }
+@await Html.PartialAsync("_Encabezado", ("Configuración tributaria", "HU-026", "Datos del emisor exigidos para transmitir comprobantes electrónicos (anexos v4.4)."))
+<form asp-action="Configuracion" method="post" class="formulario panel">
+    <div class="campos">
+        <div class="campo"><label for="ne">Nombre del emisor</label><input id="ne" name="NombreEmisor" value="@Model.NombreEmisor" /></div>
+        <div class="campo"><label for="ti">Tipo de identificación</label><select id="ti" name="TipoIdentificacion">@foreach (var t in new[] { "Física", "Jurídica", "DIMEX", "NITE" }) { <option selected="@(t == Model.TipoIdentificacion)">@t</option> }</select></div>
+        <div class="campo"><label for="ie">Identificación del emisor</label><input id="ie" name="IdentificacionEmisor" value="@Model.IdentificacionEmisor" /></div>
+        <div class="campo"><label for="ca">Código de actividad económica</label><input id="ca" name="CodigoActividad" value="@Model.CodigoActividad" inputmode="numeric" /><span class="ayuda">Obligatorio para transmitir.</span></div>
+        <div class="campo"><label for="ce">Correo del emisor</label><input id="ce" name="CorreoEmisor" type="email" value="@Model.CorreoEmisor" /></div>
+        <div class="campo"><label for="mo">Moneda</label><select id="mo" name="Moneda"><option selected="@(Model.Moneda == "CRC")" value="CRC">Colones (CRC)</option><option selected="@(Model.Moneda == "USD")" value="USD">Dólares (USD)</option></select></div>
+        <div class="campo"><label for="iv">Tarifa de IVA (%)</label><input id="iv" name="TarifaIva" type="number" step="0.01" value="@Model.TarifaIva.ToString(System.Globalization.CultureInfo.InvariantCulture)" /></div>
+        <div class="campo"><label for="cv">Condición de venta</label><select id="cv" name="CondicionVenta">@foreach (var t in new[] { "Contado", "Crédito" }) { <option selected="@(t == Model.CondicionVenta)">@t</option> }</select></div>
+        <div class="campo"><label for="am">Ambiente</label><select id="am" name="Ambiente">@foreach (var t in new[] { "Pruebas", "Producción" }) { <option selected="@(t == Model.Ambiente)">@t</option> }</select></div>
+    </div>
+    <div class="alerta alerta-info" style="margin-top:1rem">La llave criptográfica (.p12) y las credenciales de Hacienda no se capturan en esta pantalla: se administran en configuración protegida del servidor.</div>
+    <div class="pie-form">
+        <button class="btn" type="submit" name="accion" value="guardar">Guardar configuración</button>
+        <button class="btn btn-secundario" type="submit" name="accion" value="probar">Validar factura de prueba</button>
+    </div>
+</form>

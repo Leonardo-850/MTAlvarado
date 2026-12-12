@@ -1,0 +1,35 @@
+@model List<Equipo>
+@{ ViewData["Title"] = "Equipos y tarifas"; var esProp = User.IsInRole("Propietario"); }
+@await Html.PartialAsync("_Encabezado", ("Equipos y tarifas", "HU-007", "Maquinaria disponible para asignación y su tarifa horaria vigente."))
+@if (esProp) { <div class="acciones" style="margin-bottom:1rem"><a class="btn" asp-action="Crear"><svg class="ic"><use href="#i-mas" /></svg> Nuevo equipo</a></div> }
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th class="num">Tarifa por hora</th><th>Historial de tarifas</th><th>Estado</th>@if (esProp) {<th>Acciones</th>}</tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr class="@(e.Operativo ? "" : "inactivo")">
+                <td><strong>@e.Codigo</strong></td>
+                <td>@e.Descripcion</td>
+                <td>@e.Tipo</td>
+                <td class="num">@Formato.Colones(e.TarifaHora)</td>
+                <td class="ayuda">@foreach (var t in e.HistorialTarifas.OrderByDescending(t => t.Desde)) { <div>@Formato.Fecha(t.Desde): @Formato.Colones(t.Valor)</div> }</td>
+                <td>@(e.Operativo ? Formato.Estado("Operativo", "aprobado") : Formato.Estado("No operativo", "neutro"))</td>
+                @if (esProp)
+                {
+                    <td>
+                        <form asp-action="CambiarTarifa" asp-route-id="@e.Id" method="post" class="acciones" style="margin-bottom:.4rem">
+                            <label class="sr" for="t-@e.Id">Nueva tarifa para @e.Codigo</label>
+                            <input id="t-@e.Id" name="tarifa" type="number" min="1" step="0.01" placeholder="Nueva tarifa" style="width:130px" required />
+                            <label class="sr" for="d-@e.Id">Vigente desde</label>
+                            <input id="d-@e.Id" name="desde" type="date" value="@Formato.Iso(DateOnly.FromDateTime(DateTime.Today))" style="width:160px" />
+                            <button class="btn btn-secundario btn-chico">Cambiar tarifa</button>
+                        </form>
+                        <form asp-action="CambiarEstado" asp-route-id="@e.Id" method="post"><button class="btn btn-secundario btn-chico">@(e.Operativo ? "Marcar no operativo" : "Marcar operativo")</button></form>
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

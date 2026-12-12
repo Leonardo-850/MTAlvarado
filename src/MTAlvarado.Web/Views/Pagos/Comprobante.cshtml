@@ -1,0 +1,30 @@
+@model PagoEmpleado
+@{ ViewData["Title"] = $"Comprobante de pago #{Model.Id}"; var emp = (Empleado)ViewBag.Empleado; }
+<div class="acciones no-imprimir" style="margin-bottom:1rem">
+    <button class="btn" type="button" onclick="window.print()"><svg class="ic"><use href="#i-imprimir" /></svg> Imprimir o guardar PDF</button>
+    <a class="btn btn-secundario" asp-action="Detalle" asp-route-id="@Model.Id">Volver</a>
+</div>
+<article class="documento">
+    <header>
+        <div><strong>Movimiento de Tierra Alvarado</strong><br /><span class="ayuda">Comprobante de pago semanal</span></div>
+        <div style="text-align:right">N.º @Model.Id.ToString("00000")<br />@Formato.Estado(Model.Estado)</div>
+    </header>
+    <dl class="resumen">
+        <div><dt>Empleado</dt><dd>@emp.Nombre</dd></div>
+        <div><dt>Identificación</dt><dd>@emp.Identificacion</dd></div>
+        <div><dt>Puesto</dt><dd>@emp.Puesto</dd></div>
+        <div><dt>Período</dt><dd>@Formato.Fecha(Model.SemanaInicio) – @Formato.Fecha(Model.SemanaInicio.AddDays(6))</dd></div>
+    </dl>
+    <table>
+        <tbody>
+            <tr><td>Salario base</td><td class="num">@Formato.Colones(Model.SalarioBase)</td></tr>
+            <tr><td>Horas extra (@Formato.Horas(Model.HorasExtra))</td><td class="num">@Formato.Colones(Model.MontoExtra)</td></tr>
+            <tr><td>Adicional</td><td class="num">@Formato.Colones(Model.Adicional)</td></tr>
+            <tr><td>Deducción obrera CCSS</td><td class="num">− @Formato.Colones(Model.DeduccionCcss)</td></tr>
+            <tr><td>Cuota de anticipo</td><td class="num">− @Formato.Colones(Model.CuotaAnticipo)</td></tr>
+            <tr><td>Otras deducciones</td><td class="num">− @Formato.Colones(Model.OtrasDeducciones)</td></tr>
+        </tbody>
+        <tfoot><tr><td>Neto</td><td class="num">@Formato.Colones(Model.Neto)</td></tr></tfoot>
+    </table>
+    <p style="margin-top:1.5rem">Aprobado por: @Model.AprobadoPor @if (Model.PagadoEl is DateTime f) { <span>· Pagado el @Formato.Fecha(f) (@Model.MedioPago, ref. @Model.Referencia)</span> }</p>
+</article>

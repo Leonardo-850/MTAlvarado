@@ -1,0 +1,17 @@
+@model ProyectoVm
+@{ ViewData["Title"] = "Nuevo proyecto"; var clientes = (List<Tercero>)ViewBag.Clientes; }
+@await Html.PartialAsync("_Encabezado", ("Nuevo proyecto", "HU-009", "El sistema asigna un código único al guardar."))
+<form asp-action="Crear" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="campos">
+        <div class="campo ancho"><label asp-for="Nombre"></label><input asp-for="Nombre" /><span asp-validation-for="Nombre"></span></div>
+        <div class="campo"><label asp-for="ClienteId"></label>
+            <select asp-for="ClienteId"><option value="0">Seleccione un cliente activo…</option>@foreach (var c in clientes) { <option value="@c.Id">@c.Nombre</option> }</select>
+            <span asp-validation-for="ClienteId"></span>
+            <a class="ayuda" asp-controller="Terceros" asp-action="Crear" asp-route-tipo="Cliente">Registrar un cliente nuevo</a>
+        </div>
+        <div class="campo"><label asp-for="Inicio"></label><input asp-for="Inicio" type="date" value="@Formato.Iso(Model.Inicio)" /></div>
+        <div class="campo ancho"><label asp-for="Ubicacion"></label><input asp-for="Ubicacion" placeholder="Distrito, cantón y referencia" /><span asp-validation-for="Ubicacion"></span></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Crear proyecto</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>

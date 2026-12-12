@@ -1,0 +1,90 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var esProp = User.IsInRole("Propietario");
+    var esSec = User.IsInRole("Secretaria");
+    var esTec = User.IsInRole("ResponsableTecnico");
+    var reg = esProp || esSec;
+    // (texto, controlador, acción, ícono, visible, módulo)
+    var menu = new (string Texto, string C, string A, string I, bool V, string Grupo)[]
+    {
+        ("Panel", "Panel", "Index", "panel", true, "General"),
+        ("Cuentas y permisos", "Cuentas", "Index", "candado", esProp, "Acceso"),
+        ("Empleados", "Empleados", "Index", "usuarios", reg, "Datos maestros"),
+        ("Clientes y proveedores", "Terceros", "Index", "usuarios", reg, "Datos maestros"),
+        ("Equipos y tarifas", "Equipos", "Index", "maquina", reg, "Datos maestros"),
+        ("Materiales y transporte", "Tarifas", "Index", "material", reg, "Datos maestros"),
+        ("Proyectos", "Proyectos", "Index", "carpeta", reg, "Operación"),
+        ("Asignaciones", "Asignaciones", "Index", "excavadora", reg, "Operación"),
+        ("Reportes de campo", "Reportes", "Index", "reporte", reg, "Operación"),
+        ("Sin conexión", "SinConexion", "Index", "sincronizar", reg, "Operación"),
+        ("Pagos a empleados", "Pagos", "Index", "pago", reg, "Finanzas"),
+        ("Cargos y cortes", "Cargos", "Index", "cargo", reg, "Finanzas"),
+        ("Facturación electrónica", "Facturacion", "Index", "factura", reg, "Finanzas"),
+        ("Créditos y abonos", "Creditos", "Index", "credito", reg, "Finanzas"),
+        ("Combustible y aceites", "Combustible", "Index", "combustible", reg, "Finanzas"),
+        ("Recordatorios", "Recordatorios", "Index", "campana", reg, "Seguimiento"),
+        ("Página pública", "Contenido", "Index", "web", reg, "Seguimiento"),
+        ("Bitácora", "Auditoria", "Bitacora", "bitacora", esProp, "Auditoría"),
+        ("Respaldos", "Auditoria", "Respaldos", "respaldo", esProp || esTec, "Auditoría"),
+    };
+    var rol = esProp ? "Propietario" : esSec ? "Secretaria" : esTec ? "Responsable técnico" : "";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#172435" />
+    <title>@ViewData["Title"] · Sistema de gestión MTAlvarado</title>
+    <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <link rel="stylesheet" href="~/css/sitio.css" asp-append-version="true" />
+</head>
+<body class="app">
+    <partial name="_Iconos" />
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="barra">
+        <button type="button" class="btn-icono menu-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-lateral">
+            <svg class="ic"><use href="#i-menu" /></svg>
+        </button>
+        <a class="marca" asp-controller="Panel" asp-action="Index">
+            <img src="~/img/logo.svg" alt="" width="34" height="34" /> <span>MT Alvarado</span>
+        </a>
+        <span class="conexion" id="estado-conexion" role="status" aria-live="polite"></span>
+        <div class="usuario">
+            <span class="usuario-nombre">@User.Identity?.Name<small>@rol</small></span>
+            <form asp-controller="Cuenta" asp-action="CerrarSesion" method="post">
+                <button type="submit" class="btn btn-secundario btn-chico"><svg class="ic"><use href="#i-salir" /></svg> Cerrar sesión</button>
+            </form>
+        </div>
+    </header>
+    <div class="marco">
+        <nav class="lateral" id="menu-lateral" aria-label="Módulos del sistema">
+            @foreach (var grupo in menu.Where(m => m.V).GroupBy(m => m.Grupo))
+            {
+                <p class="grupo">@grupo.Key</p>
+                <ul>
+                    @foreach (var m in grupo)
+                    {
+                        var activo = string.Equals(ctrl, m.C, StringComparison.OrdinalIgnoreCase) &&
+                                     (m.C != "Auditoria" || string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), m.A, StringComparison.OrdinalIgnoreCase));
+                        <li>
+                            <a asp-controller="@m.C" asp-action="@m.A" class="@(activo ? "activo" : "")" aria-current="@(activo ? "page" : null)">
+                                <svg class="ic"><use href="#i-@m.I" /></svg> @m.Texto
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+            <p class="grupo">Sitio</p>
+            <ul><li><a asp-controller="Inicio" asp-action="Index" target="_blank"><svg class="ic"><use href="#i-web" /></svg> Ver página pública</a></li></ul>
+        </nav>
+        <main id="contenido" class="contenido" tabindex="-1">
+            <partial name="_Mensajes" />
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/js/sitio.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

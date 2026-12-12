@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Sistema de gestión MTAlvarado</title>
+    <link rel="icon" href="~/img/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/sitio.css" asp-append-version="true" />
+</head>
+<body class="acceso">
+    <main id="contenido" class="acceso-caja">
+        <div class="acceso-marca">
+            <img src="~/img/logo.svg" alt="" width="56" height="56" />
+            <p><strong>Sistema de gestión</strong><br />Movimiento de Tierra Alvarado</p>
+        </div>
+        <partial name="_Mensajes" />
+        @RenderBody()
+        <p class="acceso-pie"><a asp-controller="Inicio" asp-action="Index">Volver a la página pública</a></p>
+    </main>
+</body>
+</html>

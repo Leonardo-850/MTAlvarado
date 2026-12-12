@@ -1,0 +1,29 @@
+@model List<Empleado>
+@{ ViewData["Title"] = "Empleados"; var esProp = User.IsInRole("Propietario"); }
+@await Html.PartialAsync("_Encabezado", ("Empleados", "HU-005", "Datos laborales para calcular los pagos semanales."))
+<form method="get" class="filtros" role="search">
+    <div class="campo"><label for="q">Buscar</label><input type="search" id="q" name="q" value="@ViewBag.Q" placeholder="Nombre o identificación" /></div>
+    <button class="btn btn-secundario" type="submit">Buscar</button>
+    @if (esProp) { <a class="btn" asp-action="Crear" style="margin-left:auto"><svg class="ic"><use href="#i-mas" /></svg> Nuevo empleado</a> }
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Identificación</th><th>Nombre</th><th>Puesto</th><th>Equipo habitual</th><th class="num">Salario semanal</th><th class="num">Jornada</th><th>Estado</th>@if (esProp) {<th>Acciones</th>}</tr></thead>
+        <tbody>
+        @foreach (var e in Model)
+        {
+            <tr class="@(e.Activo ? "" : "inactivo")">
+                <td>@e.Identificacion</td>
+                <td>@e.Nombre<br /><span class="ayuda">@e.Telefono</span></td>
+                <td>@e.Puesto</td>
+                <td>@(e.EquipoHabitual ?? "—")</td>
+                <td class="num">@Formato.Colones(e.SalarioBaseSemanal)</td>
+                <td class="num">@e.JornadaSemanalHoras h</td>
+                <td>@(e.Activo ? Formato.Estado("Activo", "aprobado") : Formato.Estado("Inactivo", "neutro"))</td>
+                @if (esProp) { <td><a class="btn btn-secundario btn-chico" asp-action="Editar" asp-route-id="@e.Id"><svg class="ic"><use href="#i-editar" /></svg> Editar</a></td> }
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="8" class="vacio">No hay empleados que coincidan.</td></tr> }
+        </tbody>
+    </table>
+</div>

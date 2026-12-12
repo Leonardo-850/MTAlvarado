@@ -1,0 +1,36 @@
+@model List<Cuenta>
+@{ ViewData["Title"] = "Cuentas y permisos"; }
+@await Html.PartialAsync("_Encabezado", ("Cuentas y permisos", "HU-002 · HU-003", "Controle quién utiliza el sistema y qué operaciones puede realizar."))
+<div class="acciones" style="margin-bottom:1rem">
+    <a class="btn" asp-action="Crear"><svg class="ic"><use href="#i-mas" /></svg> Nueva cuenta</a>
+</div>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Registrar</th><th>Editar página pública</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr class="@(c.Activa ? "" : "inactivo")">
+                <td>@c.Nombre<br /><span class="ayuda">@c.Identificacion</span></td>
+                <td>@c.Correo</td>
+                <td>@(c.Rol == Rol.ResponsableTecnico ? "Responsable técnico" : c.Rol.ToString())</td>
+                <td>@(c.PuedeRegistrar ? "Sí" : "No")</td>
+                <td>@(c.PuedeEditarPaginaPublica ? "Sí" : "No")</td>
+                <td>@(c.Activa ? Formato.Estado("Activa", "aprobado") : Formato.Estado("Inactiva", "neutro"))</td>
+                <td>
+                    <div class="acciones">
+                        @if (c.Rol != Rol.Propietario)
+                        {
+                            <a class="btn btn-secundario btn-chico" asp-action="Permisos" asp-route-id="@c.Id"><svg class="ic"><use href="#i-candado" /></svg> Permisos</a>
+                            <form asp-action="CambiarEstado" asp-route-id="@c.Id" method="post" data-confirmar="@(c.Activa ? "¿Desactivar esta cuenta? No podrá iniciar sesión." : "¿Reactivar esta cuenta?")">
+                                <button class="btn btn-secundario btn-chico" type="submit">@(c.Activa ? "Desactivar" : "Reactivar")</button>
+                            </form>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p class="ayuda">Las cuentas no se eliminan: al desactivarlas se impide el acceso y se conserva su referencia en reportes, pagos y bitácora.</p>

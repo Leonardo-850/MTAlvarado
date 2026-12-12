@@ -1,0 +1,27 @@
+@model List<PagoEmpleado>
+@{ ViewData["Title"] = "Historial de pagos"; var emps = (List<Empleado>)ViewBag.Empleados; }
+@await Html.PartialAsync("_Encabezado", ("Historial de pagos", "HU-021", "Filtre por empleado y fechas para consultar comprobantes."))
+<form method="get" class="filtros">
+    <div class="campo"><label for="em">Empleado</label><select id="em" name="empleadoId"><option value="">Todos</option>@foreach (var e in emps) { <option value="@e.Id" selected="@(e.Id == (int?)ViewBag.EmpleadoId)">@e.Nombre</option> }</select></div>
+    <div class="campo"><label for="de">Desde</label><input id="de" name="desde" type="date" value="@Formato.Iso((DateOnly)ViewBag.Desde)" /></div>
+    <div class="campo"><label for="ha">Hasta</label><input id="ha" name="hasta" type="date" value="@Formato.Iso((DateOnly)ViewBag.Hasta)" /></div>
+    <button class="btn btn-secundario">Filtrar</button>
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Período</th><th>Empleado</th><th class="num">Neto</th><th>Estado</th><th>Documento</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td>@Formato.Fecha(p.SemanaInicio) – @Formato.Fecha(p.SemanaInicio.AddDays(6))</td>
+                <td>@emps.First(e => e.Id == p.EmpleadoId).Nombre</td>
+                <td class="num">@Formato.Colones(p.Neto)</td>
+                <td>@Formato.Estado(p.Estado)</td>
+                <td>@if (p.Estado == EstadoPago.EnPreparacion) { <span class="ayuda">Disponible al aprobar</span> } else { <a asp-action="Comprobante" asp-route-id="@p.Id">Ver comprobante</a> }</td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="5" class="vacio">No hay pagos en ese período.</td></tr> }
+        </tbody>
+    </table>
+</div>

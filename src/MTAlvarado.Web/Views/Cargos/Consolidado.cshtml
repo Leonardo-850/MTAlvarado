@@ -1,0 +1,40 @@
+@{
+    var p = (Proyecto)ViewBag.Proyecto; var cli = (Tercero)ViewBag.Cliente;
+    var cargos = (List<Cargo>)ViewBag.Cargos; var facturas = (List<Comprobante>)ViewBag.Facturas;
+    var abonos = (List<(int Credito, Abono Abono)>)ViewBag.Abonos;
+    ViewData["Title"] = $"Consolidado {p.Codigo}";
+    var totalCargos = cargos.Sum(c => c.Monto);
+    var vigentes = facturas.Where(f => f.Estado != EstadoComprobante.Rechazado).ToList();
+    var facturado = vigentes.Sum(f => f.Total);
+    var iva = vigentes.Sum(f => f.Iva);
+    var pagado = abonos.Where(a => !a.Abono.Revertido).Sum(a => a.Abono.Monto);
+    var saldo = totalCargos + iva - pagado;
+}
+@await Html.PartialAsync("_Encabezado", ($"Consolidado económico · {p.Codigo}", "HU-025 · HU-012", $"{p.Nombre} · {cli.Nombre}"))
+<div class="tarjetas">
+    <div class="tarjeta"><p class="etiqueta">Cargos únicos (@cargos.Count)</p><p class="valor" style="font-size:24px">@Formato.Colones(totalCargos)</p></div>
+    <div class="tarjeta"><p class="etiqueta">Facturado vigente</p><p class="valor" style="font-size:24px">@Formato.Colones(facturado)</p></div>
+    <div class="tarjeta"><p class="etiqueta">Pagos recibidos</p><p class="valor" style="font-size:24px">@Formato.Colones(pagado)</p></div>
+    <div class="tarjeta"><p class="etiqueta">Saldo pendiente</p><p class="valor" style="font-size:24px">@Formato.Colones(saldo)</p></div>
+</div>
+@if (p.Estado == EstadoProyecto.Cerrado) { <div class="alerta alerta-info">Consolidado final del cierre del @Formato.Fecha(p.CerradoEl!.Value). @(saldo > 0 ? "La cuenta por cobrar permanece visible." : "")</div> }
+<p class="ayuda">Cada cargo se cuenta una sola vez aunque figure en un corte semanal (@ViewBag.Cortes corte(s)) y en el cierre. El saldo incluye el IVA de las facturas vigentes.</p>
+<div class="columnas">
+    <section class="panel"><h2>Facturas</h2>
+        <div class="tabla-envoltura"><table><thead><tr><th>Consecutivo</th><th>Estado</th><th class="num">Total</th></tr></thead>
+        <tbody>@foreach (var f in facturas) { <tr><td><a asp-controller="Facturacion" asp-action="Detalle" asp-route-id="@f.Id">@f.Consecutivo</a></td><td>@Formato.Estado(f.Estado)</td><td class="num">@Formato.Colones(f.Total)</td></tr> }
+        @if (facturas.Count == 0) { <tr><td colspan="3" class="vacio">Sin facturas.</td></tr> }</tbody></table></div>
+    </section>
+    <section class="panel"><h2>Pagos (abonos)</h2>
+        <div class="tabla-envoltura"><table><thead><tr><th>Fecha</th><th>Constancia</th><th class="num">Monto</th></tr></thead>
+        <tbody>@foreach (var a in abonos) { <tr class="@(a.Abono.Revertido ? "inactivo" : "")"><td>@Formato.Fecha(a.Abono.Fecha)</td><td>@a.Abono.Constancia @(a.Abono.Revertido ? "(revertido)" : "")</td><td class="num">@Formato.Colones(a.Abono.Monto)</td></tr> }
+        @if (abonos.Count == 0) { <tr><td colspan="3" class="vacio">Sin pagos.</td></tr> }</tbody></table></div>
+    </section>
+</div>
+<h2>Detalle de cargos</h2>
+<div class="tabla-envoltura"><table>
+    <thead><tr><th>Fecha</th><th>Descripción</th><th class="num">Monto</th><th>Factura</th></tr></thead>
+    <tbody>@foreach (var c in cargos) { <tr><td>@Formato.Fecha(c.Fecha)</td><td>@c.Descripcion</td><td class="num">@Formato.Colones(c.Monto)</td><td>@(c.FacturaId is int f ? $"#{f}" : "—")</td></tr> }</tbody>
+    <tfoot><tr><td colspan="2">Total</td><td class="num">@Formato.Colones(totalCargos)</td><td></td></tr></tfoot>
+</table></div>
+<a class="btn btn-secundario" asp-controller="Proyectos" asp-action="Detalle" asp-route-id="@p.Id">Volver al proyecto</a>

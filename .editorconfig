@@ -1,0 +1,21 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,webmanifest,csproj,slnx}]
+indent_size = 2
+
+[*.cs]
+# PascalCase en tipos y miembros públicos, camelCase en variables y parámetros (DN01, Estándares de desarrollo)
+dotnet_naming_rule.publicos_pascal.severity = suggestion
+dotnet_naming_rule.publicos_pascal.symbols = publicos
+dotnet_naming_rule.publicos_pascal.style = pascal
+dotnet_naming_symbols.publicos.applicable_kinds = class, struct, interface, enum, method, property, event
+dotnet_naming_symbols.publicos.applicable_accessibilities = public
+dotnet_naming_style.pascal.capitalization = pascal_case
+csharp_style_namespace_declarations = file_scoped:suggestion

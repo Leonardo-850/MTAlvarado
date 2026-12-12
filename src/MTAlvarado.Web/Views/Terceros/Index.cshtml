@@ -1,0 +1,45 @@
+@model List<Tercero>
+@{
+    var tipo = (TipoTercero)ViewBag.Tipo;
+    ViewData["Title"] = "Clientes y proveedores";
+    var proy = (Dictionary<int, int>)ViewBag.ProyectosPorCliente;
+    var esProp = User.IsInRole("Propietario");
+}
+@await Html.PartialAsync("_Encabezado", ("Clientes y proveedores", "HU-006", "Registros que se vinculan con proyectos, créditos y obligaciones."))
+<nav class="pestanas" aria-label="Tipo de registro">
+    <a asp-action="Index" asp-route-tipo="Cliente" class="@(tipo == TipoTercero.Cliente ? "activo" : "")">Clientes</a>
+    <a asp-action="Index" asp-route-tipo="Proveedor" class="@(tipo == TipoTercero.Proveedor ? "activo" : "")">Proveedores</a>
+</nav>
+<div class="acciones" style="margin-bottom:1rem">
+    <a class="btn" asp-action="Crear" asp-route-tipo="@tipo"><svg class="ic"><use href="#i-mas" /></svg> Nuevo @(tipo == TipoTercero.Cliente ? "cliente" : "proveedor")</a>
+</div>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Identificación</th><th>Nombre</th><th>Contacto</th>@if (tipo == TipoTercero.Cliente) {<th>Datos fiscales</th><th>Proyectos</th><th>Crédito</th>}<th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var t in Model)
+        {
+            <tr class="@(t.Activo ? "" : "inactivo")">
+                <td>@t.Identificacion</td>
+                <td>@t.Nombre<br /><span class="ayuda">@t.Direccion</span></td>
+                <td>@t.Telefono<br /><span class="ayuda">@t.Correo</span></td>
+                @if (tipo == TipoTercero.Cliente)
+                {
+                    <td>@(t.DatosFiscalesCompletos ? Formato.Estado("Completos", "aprobado") : Formato.Estado("Incompletos", "pendiente"))</td>
+                    <td>@(proy.GetValueOrDefault(t.Id))</td>
+                    <td>@(t.CreditoAutorizado ? "Autorizado" : "No autorizado")</td>
+                }
+                <td>@(t.Activo ? Formato.Estado("Activo", "aprobado") : Formato.Estado("Inactivo", "neutro"))</td>
+                <td><div class="acciones">
+                    <a class="btn btn-secundario btn-chico" asp-action="Editar" asp-route-id="@t.Id"><svg class="ic"><use href="#i-editar" /></svg> Editar</a>
+                    @if (esProp)
+                    {
+                        <form asp-action="CambiarEstado" asp-route-id="@t.Id" method="post"><button class="btn btn-secundario btn-chico">@(t.Activo ? "Desactivar" : "Reactivar")</button></form>
+                    }
+                </div></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<p class="ayuda">Un cliente sin datos fiscales completos (identificación, correo y código de actividad) no puede facturarse hasta completarlos.</p>

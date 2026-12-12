@@ -1,0 +1,36 @@
+@model List<Proyecto>
+@{
+    ViewData["Title"] = "Proyectos";
+    var clientes = (List<Tercero>)ViewBag.Clientes;
+    var saldos = (Dictionary<int, decimal>)ViewBag.Saldos;
+}
+@await Html.PartialAsync("_Encabezado", ("Proyectos", "HU-009 · HU-012", "Expediente por cliente con su información operativa y económica."))
+<form method="get" class="filtros">
+    <div class="campo"><label for="cli">Cliente</label>
+        <select id="cli" name="clienteId"><option value="">Todos</option>@foreach (var c in clientes) { <option value="@c.Id" selected="@(c.Id == (int?)ViewBag.ClienteId)">@c.Nombre</option> }</select></div>
+    <div class="campo"><label for="est">Estado</label>
+        <select id="est" name="estado"><option value="">Todos</option><option value="Activo" selected="@(ViewBag.Estado is EstadoProyecto.Activo)">Activo</option><option value="Cerrado" selected="@(ViewBag.Estado is EstadoProyecto.Cerrado)">Cerrado</option></select></div>
+    <button class="btn btn-secundario">Filtrar</button>
+    <a class="btn" asp-action="Crear" style="margin-left:auto"><svg class="ic"><use href="#i-mas" /></svg> Nuevo proyecto</a>
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Código</th><th>Proyecto</th><th>Cliente</th><th>Ubicación</th><th>Inicio</th><th>Estado</th><th class="num">Saldo por cobrar</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td><strong>@p.Codigo</strong></td>
+                <td>@p.Nombre</td>
+                <td>@clientes.First(c => c.Id == p.ClienteId).Nombre</td>
+                <td>@p.Ubicacion</td>
+                <td>@Formato.Fecha(p.Inicio)</td>
+                <td>@Formato.Estado(p.Estado)</td>
+                <td class="num">@Formato.Colones(saldos[p.Id])</td>
+                <td><a asp-action="Detalle" asp-route-id="@p.Id">Abrir</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="8" class="vacio">No hay proyectos con ese filtro.</td></tr> }
+        </tbody>
+    </table>
+</div>

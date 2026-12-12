@@ -1,0 +1,13 @@
+@model RecuperarVm
+@{ Layout = "_LayoutAcceso"; ViewData["Title"] = "Recuperar acceso"; }
+<h1>Recuperar acceso</h1>
+<p class="ayuda">Le enviaremos un código de verificación al correo registrado (HU-004).</p>
+<form asp-action="Recuperar" method="post" novalidate>
+    <div class="campo">
+        <label asp-for="Correo"></label>
+        <input asp-for="Correo" autocomplete="email" />
+        <span asp-validation-for="Correo"></span>
+    </div>
+    <button type="submit" class="btn">Enviar instrucciones</button>
+</form>
+<p class="acceso-pie"><a asp-action="IniciarSesion">Volver a iniciar sesión</a></p>

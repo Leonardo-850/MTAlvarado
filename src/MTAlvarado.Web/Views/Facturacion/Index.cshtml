@@ -1,0 +1,30 @@
+@model List<Comprobante>
+@{ ViewData["Title"] = "Facturación electrónica"; var proy = (Dictionary<int, string>)ViewBag.Proyectos; var est = ViewBag.Estado as EstadoComprobante?; var esProp = User.IsInRole("Propietario"); }
+@await Html.PartialAsync("_Encabezado", ("Facturación electrónica", "HU-026 · HU-027 · HU-028 · HU-029", "Comprobantes transmitidos al Ministerio de Hacienda y su estado."))
+<div class="acciones" style="margin-bottom:1rem">
+    <a class="btn" asp-action="Emitir"><svg class="ic"><use href="#i-factura" /></svg> Emitir factura</a>
+    @if (esProp) { <a class="btn btn-secundario" asp-action="Configuracion">Configuración tributaria</a> }
+</div>
+<nav class="pestanas" aria-label="Filtrar por estado">
+    <a asp-action="Index" class="@(est is null ? "activo" : "")">Todos</a>
+    @foreach (var e in new[] { EstadoComprobante.Enviado, EstadoComprobante.Aceptado, EstadoComprobante.Rechazado })
+    {
+        <a asp-action="Index" asp-route-estado="@e" class="@(est == e ? "activo" : "")">@e</a>
+    }
+</nav>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Consecutivo</th><th>Tipo</th><th>Proyecto</th><th>Emitido</th><th class="num">Total</th><th>Estado de Hacienda</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td><strong>@c.Consecutivo</strong></td><td>@c.Tipo</td><td>@proy[c.ProyectoId]</td><td>@Formato.FechaHora(c.Emitido)</td>
+                <td class="num">@Formato.Colones(c.Total)</td><td>@Formato.Estado(c.Estado)</td>
+                <td><a asp-action="Detalle" asp-route-id="@c.Id">Ver</a></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="7" class="vacio">Sin comprobantes.</td></tr> }
+        </tbody>
+    </table>
+</div>

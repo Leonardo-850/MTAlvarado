@@ -1,0 +1,24 @@
+@model LoginVm
+@{ Layout = "_LayoutAcceso"; ViewData["Title"] = "Iniciar sesión"; }
+<h1>Iniciar sesión</h1>
+<p class="ayuda">Acceso para el propietario y la secretaria (HU-001).</p>
+<form asp-action="IniciarSesion" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="campo">
+        <label asp-for="Correo"></label>
+        <input asp-for="Correo" autocomplete="username" autofocus />
+        <span asp-validation-for="Correo"></span>
+    </div>
+    <div class="campo">
+        <label asp-for="Contrasena"></label>
+        <input asp-for="Contrasena" autocomplete="current-password" />
+        <span asp-validation-for="Contrasena"></span>
+    </div>
+    <button type="submit" class="btn">Ingresar</button>
+</form>
+<p class="acceso-pie"><a asp-action="Recuperar">¿Olvidó su contraseña?</a></p>
+<div class="demo">
+    <strong>Cuentas de demostración</strong> (contraseña <code>Demo2026!</code>):<br />
+    propietario@@mtalvarado.cr · secretaria@@mtalvarado.cr · tecnico@@mtalvarado.cr
+</div>

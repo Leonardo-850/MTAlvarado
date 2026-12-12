@@ -1,0 +1,12 @@
+@if (TempData["Exito"] is string ok)
+{
+    <div class="alerta alerta-exito" role="status"><strong>Listo:</strong> @ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alerta alerta-error" role="alert"><strong>No se pudo completar:</strong> @err</div>
+}
+@if (TempData["Aviso"] is string av)
+{
+    <div class="alerta alerta-aviso" role="status"><strong>Atención:</strong> @av</div>
+}

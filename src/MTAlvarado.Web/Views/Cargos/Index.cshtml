@@ -1,0 +1,73 @@
+@model List<Cargo>
+@{
+    ViewData["Title"] = "Cargos y cortes";
+    var proys = (List<Proyecto>)ViewBag.Proyectos;
+    var equipos = (List<Equipo>)ViewBag.Equipos;
+    var sinCargo = (int)ViewBag.SinCargo;
+    int? pid = ViewBag.ProyectoId;
+}
+@await Html.PartialAsync("_Encabezado", ("Cargos y cortes", "HU-022 · HU-023 · HU-024 · HU-025", "Cargos por uso de maquinaria, materiales y transporte por proyecto."))
+@if (sinCargo > 0)
+{
+    <div class="alerta alerta-info">Hay <strong>@sinCargo</strong> reporte(s) aprobado(s) sin cargo de maquinaria.
+        <form asp-action="CalcularMaquinaria" method="post" style="display:inline"><button class="btn btn-chico" type="submit">Calcular cargos ahora</button></form>
+    </div>
+}
+<form method="get" class="filtros">
+    <div class="campo"><label for="pr">Proyecto</label><select id="pr" name="proyectoId"><option value="">Todos</option>@foreach (var p in proys) { <option value="@p.Id" selected="@(p.Id == pid)">@p.Codigo · @p.Nombre</option> }</select></div>
+    <button class="btn btn-secundario">Filtrar</button>
+    <div class="acciones" style="margin-left:auto">
+        <a class="btn" asp-action="Material" asp-route-proyectoId="@pid"><svg class="ic"><use href="#i-mas" /></svg> Material y envío</a>
+        @if (pid is > 0)
+        {
+            <a class="btn btn-secundario" asp-action="Cortes" asp-route-proyectoId="@pid">Cortes semanales</a>
+            <a class="btn btn-secundario" asp-action="Consolidado" asp-route-proyectoId="@pid">Consolidado</a>
+        }
+    </div>
+</form>
+<div class="tabla-envoltura">
+    <table>
+        <thead><tr><th>Fecha</th><th>Proyecto</th><th>Tipo</th><th>Descripción</th><th class="num">Cantidad</th><th class="num">Precio unitario</th><th class="num">Monto</th><th>Corte</th><th>Factura</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@Formato.Fecha(c.Fecha)</td>
+                <td><a asp-controller="Proyectos" asp-action="Detalle" asp-route-id="@c.ProyectoId">@proys.First(p => p.Id == c.ProyectoId).Codigo</a></td>
+                <td>@(c.Tipo == TipoCargo.Envio ? "Envío" : c.Tipo == TipoCargo.Maquinaria ? "Maquinaria" : "Material")</td>
+                <td>@c.Descripcion</td>
+                <td class="num">@Formato.Numero(c.Cantidad) @c.Unidad</td>
+                <td class="num">@Formato.Colones(c.PrecioUnitario)</td>
+                <td class="num">@Formato.Colones(c.Monto)</td>
+                <td>@(c.CorteId is int k ? $"#{k}" : "—")</td>
+                <td>@(c.FacturaId is null ? Formato.Estado("No facturado", "pendiente") : Formato.Estado("Facturado", "aprobado"))</td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="9" class="vacio">Sin cargos.</td></tr> }
+        </tbody>
+        <tfoot><tr><td colspan="6">Total</td><td class="num">@Formato.Colones(Model.Sum(c => c.Monto))</td><td colspan="2"></td></tr></tfoot>
+    </table>
+</div>
+
+<section class="panel" style="max-width:860px" aria-labelledby="t-calc">
+    <h2 id="t-calc">Calculadora de cargo horario</h2>
+    <p class="ayuda">Las horas y los minutos se convierten a horas decimales: 1 h 30 min = 1,5 h (los minutos no se interpretan como centésimas).</p>
+    <div class="campos campos-3">
+        <div class="campo"><label for="ce">Equipo</label><select id="ce">@foreach (var e in equipos) { <option data-tarifa="@e.TarifaHora.ToString(System.Globalization.CultureInfo.InvariantCulture)">@e.Codigo · @Formato.Colones(e.TarifaHora)/h</option> }</select></div>
+        <div class="campo"><label for="ch">Horas</label><input id="ch" type="number" min="0" value="1" /></div>
+        <div class="campo"><label for="cmi">Minutos</label><input id="cmi" type="number" min="0" max="59" value="30" /></div>
+    </div>
+    <p class="calculo" id="calc-cargo" aria-live="polite"></p>
+</section>
+@section Scripts {
+<script>
+(function () {
+    const e = document.getElementById("ce"), h = document.getElementById("ch"), m = document.getElementById("cmi"), out = document.getElementById("calc-cargo");
+    function calc() {
+        const t = parseFloat(e.selectedOptions[0].dataset.tarifa), horas = (parseInt(h.value) || 0) + (parseInt(m.value) || 0) / 60;
+        out.textContent = "Horas facturables: " + horas.toLocaleString("es-CR", { maximumFractionDigits: 2 }) + " h · Cargo: " + window.mtaColones(horas * t);
+    }
+    [e, h, m].forEach(x => x.addEventListener("input", calc)); calc();
+})();
+</script>
+}

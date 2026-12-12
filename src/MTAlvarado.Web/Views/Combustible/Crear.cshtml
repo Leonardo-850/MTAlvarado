@@ -1,0 +1,16 @@
+@model ObligacionVm
+@{ ViewData["Title"] = "Registrar factura de proveedor"; var provs = (List<Tercero>)ViewBag.Proveedores; var eqs = (List<string>)ViewBag.Equipos; }
+@await Html.PartialAsync("_Encabezado", ("Registrar factura de combustible o aceites", "HU-034", "Crea una obligación pendiente con seguimiento de vencimiento."))
+<form asp-action="Crear" method="post" class="formulario panel" novalidate>
+    <div asp-validation-summary="ModelOnly"></div>
+    <div class="campos">
+        <div class="campo"><label asp-for="ProveedorId"></label><select asp-for="ProveedorId"><option value="0">Seleccione…</option>@foreach (var p in provs) { <option value="@p.Id">@p.Nombre</option> }</select><span asp-validation-for="ProveedorId"></span></div>
+        <div class="campo"><label asp-for="NumeroFactura"></label><input asp-for="NumeroFactura" /><span asp-validation-for="NumeroFactura"></span></div>
+        <div class="campo"><label asp-for="Tipo"></label><select asp-for="Tipo"><option value="Combustible">Combustible</option><option value="Aceites">Aceites</option></select></div>
+        <div class="campo"><label asp-for="Vehiculo"></label><select asp-for="Vehiculo"><option value="">Seleccione…</option>@foreach (var e in eqs) { <option>@e</option> }</select><span asp-validation-for="Vehiculo"></span></div>
+        <div class="campo"><label asp-for="Fecha"></label><input asp-for="Fecha" type="date" value="@Formato.Iso(Model.Fecha)" /></div>
+        <div class="campo"><label asp-for="Vence"></label><input asp-for="Vence" type="date" value="@Formato.Iso(Model.Vence)" /><span asp-validation-for="Vence"></span></div>
+        <div class="campo"><label asp-for="Monto"></label><input asp-for="Monto" type="number" step="0.01" /><span asp-validation-for="Monto"></span></div>
+    </div>
+    <div class="pie-form"><button class="btn" type="submit">Guardar obligación</button><a class="btn btn-secundario" asp-action="Index">Cancelar</a></div>
+</form>
